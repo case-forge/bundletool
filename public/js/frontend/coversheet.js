@@ -44,7 +44,7 @@ export function setCoversheetSelected(name) {
 }
 
 /** Clears whichever cover is active: the upload, or the maker's design. */
-function removeCover() {
+export function removeCover() {
   state.coversheetFile = null;
   state.coversheetConverted = false;
   const generateCoverEl = document.getElementById('config-generateCover');

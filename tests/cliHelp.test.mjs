@@ -1,8 +1,8 @@
 /**
- * The command line tool documents itself (`--help`, `--help <topic>`, `--schema`, `--json --help`), and
+ * BundleTool's command line tool documents itself (`--help`, `--help <topic>`, `--schema`, `--json --help`), and
  * this file is what stops that documentation drifting from the code: every setting, field, envelope preset, error
  * code, exit code and example the tools have must be in their help, every example must run, and the generated
- * README tables must equal what the tool prints. The help itself is generated from the tool's own tables
+ * README tables must equal what the tools print. The help itself is generated from each tool's own tables
  * (scripts/cli-docs.mjs).
  */
 import { test } from 'node:test';
@@ -162,7 +162,7 @@ test('every example in every help works exactly as written', async () => {
 
 // ── One source with the README ──────────────────────────────────────────────────────────────────────────────
 
-test('the generated tables in the README equal what the tools print (run node scripts/sync-cli-docs.mjs to fix)', async () => {
+test('the generated table in the README equals what the tool prints (run node scripts/sync-cli-docs.mjs to fix)', async () => {
   for (const [rel, [current, generated]] of Object.entries(await renderReadmes())) {
     assert.equal(current, generated, `${rel} is out of date: run node scripts/sync-cli-docs.mjs`);
     assert.ok(/<!-- cli-docs:errors -->/.test(current) && /<!-- cli-docs:exit-codes -->/.test(current), `${rel} has its generated sections`);

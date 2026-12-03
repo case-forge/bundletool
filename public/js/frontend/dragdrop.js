@@ -14,7 +14,7 @@ export function handleSectionDragStart(e) {
 }
 
 export function handleSectionDragOver(e) {
-  if (state.draggedSection && state.draggedSection !== this && this.id !== 'tbody-section-0000') {
+  if (state.draggedSection && state.draggedSection !== this) {
     e.preventDefault();
     e.stopPropagation();
     this.classList.add('drag-over-section');
@@ -25,7 +25,7 @@ export function handleSectionDragOver(e) {
 }
 
 export function handleSectionDrop(e) {
-  if (state.draggedSection && state.draggedSection !== this && this.id !== 'tbody-section-0000') {
+  if (state.draggedSection && state.draggedSection !== this) {
     e.preventDefault();
     e.stopPropagation();
     this.classList.remove('drag-over-section');
@@ -45,8 +45,10 @@ export function handleSectionDrop(e) {
   }
 }
 
-export function handleSectionDragEnd() {
-  this.draggable = false;
+export function handleSectionDragEnd(e) {
+  // A document row's dragend bubbles up to its section: that one must not reset the section's own drag. And a
+  // section stays draggable for good (it was switched off here after the first drag, so only one drag ever worked).
+  if (e && e.target !== this) return;
   this.style.opacity = '1';
   document.querySelectorAll('.section-tbody').forEach(t => t.classList.remove('drag-over-section'));
   state.draggedSection = null;

@@ -23,7 +23,7 @@ import { clearDraft as clearCoverDraft } from './frontend/coverDraft.js';
 import { runAutoRestore } from './frontend/autoRestore.js';
 import { setup as setupFileRows, clearReviewTable } from './frontend/fileRows.js';
 import { setup as setupSections } from './frontend/sections.js';
-import { setup as setupCoversheet } from './frontend/coversheet.js';
+import { setup as setupCoversheet, removeCover } from './frontend/coversheet.js';
 import { setup as setupCoverEditor } from './frontend/coverEditor.js';
 import { setup as setupRulePicker } from './frontend/rulePicker.js';
 import { setup as setupAdvancedState } from './frontend/advancedState.js';
@@ -234,7 +234,13 @@ window.addEventListener('DOMContentLoaded', () => {
     ['finished-delete-all-btn', (said) => { const n = document.getElementById('finished-delete-all-note'); if (n) n.textContent = said; }],
     ['restore-notice-delete-all', (said) => {
       const m = document.getElementById('restore-notice-msg');
-      if (said === WIPED) { clearReviewTable(); clearBasicInformation(); clearCoverPageText(); said = WIPED_WITH_PAGE; }
+      if (said === WIPED) {
+        // The old session's cover goes with it, entirely (the upload or the design, not just its text): a cover the person
+        // did not ask for must not be made again by default. The notice has done its job, so it closes.
+        clearReviewTable(); clearBasicInformation(); clearCoverPageText(); removeCover();
+        document.getElementById('restore-notice')?.classList.add('hidden');
+        said = WIPED_WITH_PAGE;
+      }
       if (m) m.textContent = said;
       document.getElementById('restore-notice-delete-all')?.classList.add('hidden');
     }, 'Click again to delete everything, including what is on this page'],

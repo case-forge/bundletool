@@ -2210,7 +2210,7 @@ input.peer:checked ~ .bt-toggle-label { color: var(--bt-ink); }
    this column taller than its neighbours. */
 #coversheet-column { min-width: 0; }
 #coversheet-section { max-width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.25rem; min-width: 0; }
-#coversheet-section #coversheet-filename { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#coversheet-section #coversheet-filename { font-size: var(--text-sm); letter-spacing: 0.01em; color: var(--ink-slate, inherit); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #coversheet-section #coversheet-filename.hidden, #coversheet-section #coversheet-clear-btn.hidden, #coversheet-section #coversheet-converted.hidden { display: none; }
 #coversheet-section #coversheet-clear-btn, #coversheet-section #coversheet-converted { flex: 0 0 auto; margin-left: 0; }
 /* 3. The coversheet status line (file name, converted badge, Remove) takes no room, and no flex gap, while
