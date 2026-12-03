@@ -333,7 +333,7 @@ export function setup() {
       if (row.classList.contains('section-header-row')) {
         const tbody = row.closest('tbody');
         const prev  = tbody?.previousElementSibling;
-        if (prev && prev.id !== 'tbody-section-0000' && prev.classList.contains('section-tbody')) {
+        if (prev && prev.classList.contains('section-tbody')) {
           tbody.parentNode.insertBefore(tbody, prev);
           markDirty({ immediate: true });
         }

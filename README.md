@@ -83,8 +83,11 @@ The site must be served from the root of its own host (it imports shared files b
 
 ## Changes since 1.0.0
 
-Version 1.6.0 collects everything changed since the first public snapshot.
+Version 1.7.0 collects everything changed since the first public snapshot.
 
+- **Sections.** A section drags and drops like a document, and its arrows work, including Up on a newly added section.
+- **Cover.** The status text on the cover's file name is no longer squashed, so a "d" is not read as an "a".
+- **Recovery.** Delete all on the restored-session notice removes the cover as well as the documents. The notice sits at the top of the page, where it is seen.
 - **Look.** The typeface is Inter Tight, self-hosted in weights 400 and 600. Classic is a colour skin on the same rules as Modern and uses Tailwind's colours throughout. The title card has the same surface as every other box, in light and dark. Every corner is one of three shapes: a rounded rectangle for anything pressed and every field, an oval for badges and switches, a larger rounded rectangle for cards and dialogs.
 - **Advanced Settings.** Share and Reset appear together, as soon as anything differs from a fresh page, and every control in the panel is the same height.
 - **Touch.** The footer links have a larger touch area on a touch screen.

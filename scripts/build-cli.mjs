@@ -14,7 +14,7 @@
  * (manifest "coversheet"), else the cover maker's page when pageOptions.generateCover is true.
  *
  * The command line contract (exit codes, --json, error codes, --version) is shared with the
- * Envelope Guide CLI and lives in scripts/cli-contract.mjs; the promise is written down in the
+ * Chambers Finder CLI and lives in scripts/cli-contract.mjs; the promise is written down in the
  * README's "Command line" section and in manifest.schema.json.
  *
  * Deliberately does NOT go through processTheBundle() in bundletoolMain.js,

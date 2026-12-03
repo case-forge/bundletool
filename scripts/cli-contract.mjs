@@ -1,6 +1,6 @@
 /**
- * The command line contract of BundleTool's CLI (scripts/build-cli.mjs), the same one the other CaseForge
- * command line tools keep. It promises the same things to a program that calls them:
+ * The command line contract of BundleTool's CLI (scripts/build-cli.mjs). It promises the same things to a program that
+ * calls it:
  *
  *   exit code   0 done, 1 the build failed, 2 wrong command line, 3 the input was rejected
  *   --json      stdout is exactly one JSON object, on success and on failure; nothing else is written there

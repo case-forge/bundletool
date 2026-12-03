@@ -5,6 +5,19 @@
 -->
 
 <div id="bundle-tool-container" class="space-y-2">
+  <!-- The notice about the last session sits first on the page, where it is seen. -->
+  <div id="restore-notice" class="hidden" role="status">
+    <div class="rounded-xl bt-fill-warn-wash p-4">
+      <p id="restore-notice-title" class="text-sm font-semibold bt-ink-notice mb-1"></p>
+      <p id="restore-notice-msg" class="text-sm bt-ink-warn mb-3"></p>
+      <p id="restore-notice-code" class="hidden bt-hint bt-error-code"></p>
+      <button id="restore-notice-dismiss" type="button" class="bt-btn-link--notice px-3 py-1.5 text-sm font-medium">
+        Dismiss
+      </button>
+      <button id="restore-notice-delete-all" type="button" class="bt-btn-link--danger-deep px-3 py-1.5 text-sm font-medium">Delete all</button>
+    </div>
+  </div>
+
   <form id="upload-form" class="space-y-2">
     <!-- Step 1: Basic Information -->
     <div id="step-1-info" class="step-card">
@@ -186,7 +199,7 @@
             </p>
             <input type="file" id="coversheet-input" accept="application/pdf,image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp,image/tiff,.jpg,.jpeg,.png,.webp,.avif,.gif,.bmp,.tif,.tiff,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx" class="sr-only" />
             <div class="bt-hint" id="coversheet-section">
-              <span id="coversheet-filename" class="italic hidden"></span>
+              <span id="coversheet-filename" class="hidden"></span>
               <span id="coversheet-converted" class="hidden bt-badge-converted" title="Converted from a Word document. Fonts, headers, footers and manual page breaks are not carried over. Check the converted page against the original before relying on it in the bundle.">converted</span>
               <button id="coversheet-clear-btn" type="button" class="bt-btn-link--danger-soft hidden font-medium ml-1">Remove</button>
             </div>
@@ -1243,18 +1256,6 @@
         Remove file
       </button>
     </div>
-  </div>
-</div>
-
-<div id="restore-notice" class="hidden mx-auto max-w-4xl mb-4 px-4" role="status">
-  <div class="rounded-xl bt-fill-warn-wash p-4">
-    <p id="restore-notice-title" class="text-sm font-semibold bt-ink-notice mb-1"></p>
-    <p id="restore-notice-msg" class="text-sm bt-ink-warn mb-3"></p>
-    <p id="restore-notice-code" class="hidden bt-hint bt-error-code"></p>
-    <button id="restore-notice-dismiss" type="button" class="bt-btn-link--notice px-3 py-1.5 text-sm font-medium">
-      Dismiss
-    </button>
-    <button id="restore-notice-delete-all" type="button" class="bt-btn-link--danger-deep px-3 py-1.5 text-sm font-medium">Delete all</button>
   </div>
 </div>
 
