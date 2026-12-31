@@ -1,6 +1,6 @@
 /**
- * BundleTool CLI: the tool describing itself (`bundletool --help`, `--help settings`, `--config-keys`, the README
- * tables). One description, built here from the engine's own tables: the setting keys and defaults come from the
+ * BundleTool CLI: the tool describing itself (`bundletool --help`, `--help settings`, `--config-keys`).
+ * One description, built here from the engine's own tables: the setting keys and defaults come from the
  * Config class, the allowed values from its exported valid* lists, the limits from the modules that enforce them.
  * Only the one-line meaning of each setting and error is written by hand, and tests/cliHelp.test.mjs
  * fails if a key, a valid value, a thrown error code or an example is missing or out of date.

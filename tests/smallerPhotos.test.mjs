@@ -421,12 +421,11 @@ function cli(args) {
   return { status: r.status, stdout: r.stdout, stderr: r.stderr, json };
 }
 
-test('--config-keys, --help settings, the schema and the README describe it, on by default', () => {
+test('--config-keys, --help settings and the schema describe it, on by default', () => {
   assert.equal(cli(['--json', '--config-keys']).json.configKeys['pageOptions.smallerPhotos'], true);
   assert.match(cli(['--help', 'settings']).stdout, /pageOptions\.smallerPhotos/);
   assert.match(cli(['--help', 'errors']).stdout, /photo_not_smaller/);
   assert.match(JSON.parse(read('manifest.schema.json')).properties.config.description, /pageOptions\.smallerPhotos \(true or false, true by default\)/);
-  assert.match(read('README.md'), /\| `pageOptions\.smallerPhotos` \| true or false \| `true` \|/);
 });
 
 /** The images of a built bundle's pages, after the index: their sizes. */

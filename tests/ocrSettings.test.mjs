@@ -225,8 +225,6 @@ test('--config-keys, --help settings and the schema describe both settings, off 
   const schema = JSON.parse(read('manifest.schema.json')).properties.config.description;
   assert.match(schema, /ocr\.turnUpright and ocr\.straighten \(true or false, both false by default\)/);
   assert.match(cli(['--help', 'errors']).stdout, /ocr_not_straightened/);
-  assert.match(read('README.md'), /\| `ocr\.turnUpright` \| true or false \| `false` \|/);
-  assert.match(read('README.md'), /\| `ocr\.straighten` \| true or false \| `false` \|/);
 });
 
 async function build(dir, files, config) {

@@ -20,7 +20,6 @@
  *  - a code is a fixed string written in the source: nothing from a document, a file name or an error message ever
  *    goes into one, and shownCode() below shows nothing for a value that is not a registered code.
  *
- * The table of codes in README.md (Troubleshooting) is checked against this one.
  */
 
 export const ERROR_CODES = Object.freeze({

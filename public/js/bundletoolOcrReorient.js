@@ -13,8 +13,8 @@
  * Both are lossless. /Rotate is one number in the page's dictionary, and the text layer is drawn in the page's own
  * space, so it turns with the page. Straightening adds two small content streams round the page's own and touches
  * nothing inside them: the scan is not drawn again or re-encoded, and the page keeps its size, so the corners of the
- * scan turned past its edges are cut off (on a scan, its outer margin and the scanner's background; the README gives
- * the measured share). The text layer is drawn after the rotation, outside it, level with the now-level page
+ * scan turned past its edges are cut off (on a scan, its outer margin and the scanner's
+ * background). The text layer is drawn after the rotation, outside it, level with the now-level page
  * (bundletoolDeskew.js's toLevel).
  *
  * PUTTING A PAGE BACK. A straightened page can be put back as scanned (the document window's button):
