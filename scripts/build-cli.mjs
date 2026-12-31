@@ -14,8 +14,8 @@
  * (manifest "coversheet"), else the cover maker's page when pageOptions.generateCover is true.
  *
  * The command line contract (exit codes, --json, error codes, --version) is shared with the
- * Chambers Finder CLI and lives in scripts/cli-contract.mjs; the promise is written down in the
- * README's "Command line" section and in manifest.schema.json.
+ * Chambers Finder CLI and lives in scripts/cli-contract.mjs; `--help errors` prints
+ * it, and manifest.schema.json describes the manifest.
  *
  * Deliberately does NOT go through processTheBundle() in bundletoolMain.js,
  * because that function's build/footer/merge stages are wired to
@@ -50,7 +50,7 @@ const VERSION = readVersion(new URL('../package.json', import.meta.url));
 const SCHEMA_VERSION = 1;
 const MAX_MANIFEST_BYTES = 5 * 1024 * 1024;
 
-/** The tool's description of itself (help, topics, README tables): scripts/cli-docs.mjs. */
+/** The tool's description of itself (help and topics): scripts/cli-docs.mjs. */
 async function buildHelpDoc() {
   const { limits } = await loadEngine();
   const { buildDoc } = await import('./cli-docs.mjs');

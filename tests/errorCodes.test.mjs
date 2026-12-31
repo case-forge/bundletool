@@ -56,15 +56,6 @@ test('shownCode shows only a registered code: never a file name, a message or a 
   assert.equal(describeCode('nope'), '');
 });
 
-test('the README lists every code with its meaning, in the registry\'s order', () => {
-  const readme = fs.readFileSync(path.join(tool, 'README.md'), 'utf8');
-  const block = /<!-- error-codes -->\n([\s\S]*?)<!-- \/error-codes -->/.exec(readme);
-  assert.ok(block, 'README.md has the error-codes table');
-  const rows = [...block[1].matchAll(/^\| `(BT-[A-Z]+-\d{2})` \| (.*) \|$/gm)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(rows, Object.entries(ERROR_CODES).filter(([code]) => !RETIRED_CODES.includes(code)),
-    'README.md\'s table is out of date: node --import ./tests/register-hooks.mjs tests/errorCodes.test.mjs --print-table prints it');
-});
-
 // ── Mutation checks: each kind of mistake is named ──────────────────────────────
 
 /** The product with one script's text changed (or a new script added). */
@@ -132,7 +123,3 @@ test('MUTATION: a code in a comment is not counted, and a code in a string or te
   const { problems } = checkProduct(withScript('planted/notice.js', () => planted));
   assert.deepEqual(problems, ['planted/notice.js:2: BT-ADD-96 is not in the registry']);
 });
-
-if (process.argv.includes('--print-table')) {
-  console.log(['| Code | Meaning |', '| --- | --- |', ...Object.entries(ERROR_CODES).filter(([c]) => !RETIRED_CODES.includes(c)).map(([c, m]) => `| \`${c}\` | ${m} |`)].join('\n'));
-}

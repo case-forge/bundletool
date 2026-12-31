@@ -13,10 +13,10 @@
  */
 import { readFileSync } from 'node:fs';
 
-/** Exit codes. Documented in each tool's README; changing one is a major version. */
+/** Exit codes. Documented in each tool's help; changing one is a major version. */
 export const EXIT = Object.freeze({ OK: 0, BUILD: 1, USAGE: 2, INPUT: 3 });
 
-/** What each exit code means, the same words in every tool's help and README. */
+/** What each exit code means, the same words in every tool's help. */
 export const EXIT_MEANINGS = Object.freeze({
   0: 'Done.',
   1: 'The input was fine and the build or the write failed (an unexpected fault).',
@@ -209,7 +209,7 @@ export async function runCli({ tool, version, json, main }) {
 // ── Built-in help ────────────────────────────────────────────────────────────────────────────────────────────
 // Each tool writes ONE description of itself (a "doc": its summary, options, settings or fields, error codes,
 // examples and JSON Schema) built from its own tables, and this section renders it as the plain text of
-// `--help`, the topics of `--help <topic>`, the JSON of `--json --help`, and the tables in its README. The help
+// `--help`, the topics of `--help <topic>`, and the JSON of `--json --help`. The help
 // is stable text: no colour, no terminal width, no reading of any file the user names.
 //
 // A doc is { tool, version, summary: [line, line], usage: [line], options: [[flag, text]], inputs: [line],
@@ -332,31 +332,4 @@ export async function helpResult(parsed, buildDoc) {
   if (parsed.positionals.length > 1) throw new CliError('usage_too_many_arguments', '--help takes at most one topic.', { exit: EXIT.USAGE });
   const topic = parsed.positionals[0];
   return { body: helpBody(doc, topic), text: renderHelp(doc, topic) };
-}
-
-const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
-
-/** A Markdown table, for the README sections generated from a doc. */
-export function markdownTable(header, rows) {
-  return [`| ${header.join(' | ')} |`, `| ${header.map(() => '---').join(' | ')} |`, ...rows.map((r) => `| ${r.map(cell).join(' | ')} |`)].join('\n');
-}
-
-/** The README sections a doc can produce: name, then the Markdown that sits between the two marker comments. */
-export function readmeSections(doc, extra = {}) {
-  return {
-    'exit-codes': markdownTable(['Exit code', 'Meaning'], Object.entries(EXIT_MEANINGS).map(([c, m]) => [c, m])),
-    errors: markdownTable(['Error code', 'Exit', 'Meaning'], allErrors(doc).map((e) => [`\`${e.code}\``, e.exit, e.meaning])),
-    ...(doc.warnings?.length ? { warnings: markdownTable(['Warning code', 'Meaning'], doc.warnings.map((w) => [`\`${w.code}\``, w.meaning])) } : {}),
-    ...extra,
-  };
-}
-
-/** Replaces the text between `<!-- cli-docs:NAME -->` and `<!-- /cli-docs:NAME -->` in a README with the generated section. */
-export function fillReadme(text, sections) {
-  let out = text;
-  for (const [name, body] of Object.entries(sections)) {
-    const re = new RegExp(`(<!-- cli-docs:${name} -->)[\\s\\S]*?(<!-- /cli-docs:${name} -->)`);
-    if (re.test(out)) out = out.replace(re, (_m, a, b) => `${a}\n${body}\n${b}`);
-  }
-  return out;
 }

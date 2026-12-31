@@ -348,13 +348,12 @@ test('command line: photos and PDFs with --no-index --no-page-numbers --no-bookm
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('command line: the help, --config-keys, the schema and the README describe all three, off by default', () => {
+test('command line: the help, --config-keys, and the schema describe all three, off by default', () => {
   const keys = cli(['--json', '--config-keys']).json.configKeys;
   for (const k of KEYS) assert.equal(keys[`pageOptions.${k}`], false);
   const help = cli(['--help']).stdout;
   for (const f of ['--no-index', '--no-page-numbers', '--no-bookmarks']) assert.ok(help.includes(f), f);
   assert.match(cli(['--help', 'settings']).stdout, /pageOptions\.leaveOutBookmarks/);
   assert.match(JSON.parse(read('manifest.schema.json')).properties.config.description, /all three true give exactly the input pages/);
-  for (const k of KEYS) assert.match(read('README.md'), new RegExp(`\\| \`pageOptions\\.${k}\` \\| true or false \\| \`false\` \\|`));
   assert.match(read('layouts/_default/guide.html'), /id="just-assemble"[^>]*>Just assemble</);
 });
