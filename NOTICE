@@ -94,6 +94,12 @@ Apache License, Version 2.0
     version predates that fix; the Content-Security-Policy also carries no
     unsafe-eval.
 
+    scripts/standard_fonts holds the standard fonts from the same release, for
+    the command line's --redact; they are not served to a browser. The Foxit
+    fonts are under the BSD 3-clause licence (LICENSE_FOXIT) and Liberation
+    Sans under the SIL Open Font License 1.1 (LICENSE_LIBERATION), both in
+    that folder.
+
 jspdf-autotable 5.0.7: https://github.com/simonbengtsson/jsPDF-AutoTable
 Copyright (c) Simon Bengtsson
 MIT

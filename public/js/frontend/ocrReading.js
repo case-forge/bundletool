@@ -318,7 +318,7 @@ export function readingQuestionText(filename) {
   const verb = entry.status === 'reading' ? 'is still being read' : 'has not been read yet';
   const others = visibleEntries().length - 1;
   const after = others > 0 ? ` ${others} more document${others === 1 ? ' waits' : 's wait'} after it.` : '';
-  return `The text of "${filename}" ${verb}${left ? ` (${left} left)` : ''}. Wait for it, or skip this document and build without its text?${after}`;
+  return `The text of "${filename}" ${verb}${left ? ` (${left} left)` : ''}. Wait, or build the bundle now without making this document searchable?${after}`;
 }
 
 /** The waiting line shown while Create Bundle waits for one document. */

@@ -186,7 +186,7 @@ export async function admitFile(file, opts = {}) {
   return {
     ok: false,
     code: 'BT-ADD-24',
-    reason: `${what}, not a type BundleTool reads`,
+    reason: `${what}, which BundleTool can't open`,
     title: 'That file cannot be added',
     message: `"${name}" ${looksLike}, ${notDone}. ${advice}`,
     guide: true,

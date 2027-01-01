@@ -31,6 +31,12 @@ import { fileURLToPath } from 'node:url';
 const ENG_TRAINEDDATA = fileURLToPath(new URL('../public/ocr/eng.traineddata', import.meta.url));
 
 /**
+ * The 14 fonts a PDF may name without carrying them, from the same pdf.js release as static/vendor/pdfjs.mjs. A browser
+ * draws them with the computer's own fonts; Node has none, and pdf.js would leave their letters out of the picture.
+ */
+export const STANDARD_FONTS = fileURLToPath(new URL('./standard_fonts/', import.meta.url));
+
+/**
  * Attempts to load this machine's OCR runtime. Never throws: a missing
  * package, and a present package with no prebuilt native binary for this
  * platform, both surface the same way: the dynamic import itself rejects

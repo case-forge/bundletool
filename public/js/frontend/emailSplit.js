@@ -183,6 +183,13 @@ function closeModal() {
   onCancel?.();
 }
 
+/** What the error box says when a split fails. A bundle with a password is not a fault: say so, and what to do. */
+export function splitFailureText(error) {
+  return error?.name === 'EncryptedPdfError'
+    ? "This bundle has a password, so BundleTool can't split it. Make the bundle again without the password, then split that one. The parts won't have a password."
+    : 'Something went wrong while splitting the bundle.';
+}
+
 async function runSplit() {
   if (!_bytes || _running) return;
   const targetMb = Number($('email-split-target')?.value);
@@ -215,7 +222,7 @@ async function runSplit() {
     renderResults(parts);
   } catch (error) {
     showForm();
-    showErrorModal({ code: 'BT-SPLIT-02', title: 'Could not split the bundle', message: 'Something went wrong while splitting the bundle.', error });
+    showErrorModal({ code: 'BT-SPLIT-02', title: 'Could not split the bundle', message: splitFailureText(error), error: error?.name === 'EncryptedPdfError' ? undefined : error });
   } finally {
     _running = false;
     progress?.classList.add('hidden');

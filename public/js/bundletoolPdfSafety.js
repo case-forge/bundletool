@@ -265,7 +265,7 @@ function someWidgetLacksAppearance(doc) {
  *
  * @returns {boolean} true when the form was flattened
  */
-function flattenForms(doc) {
+export function flattenForms(doc) {
   try {
     if (!doc.catalog.has(N('AcroForm'))) return false;
     const form = doc.getForm();

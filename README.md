@@ -15,6 +15,8 @@ BundleTool is a fork of [BunTool](https://buntool.co.uk) by Tris Sherliker, who 
 - Opens password-protected PDFs once you give the password.
 - Turns, splits, merges and removes pages.
 - Cuts a finished bundle into parts small enough to email.
+- Marks pages with a highlighter or a red pen.
+- Blacks out words or areas for good, and checks that the text underneath has gone.
 - Warns about a PDF with redactions marked but not applied, where the text underneath is still in the file.
 - Works offline after your first visit, except for reading scanned pages.
 

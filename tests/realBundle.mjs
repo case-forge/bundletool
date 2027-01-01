@@ -8,17 +8,10 @@ import * as fx from './fixtures.mjs';
 import { PDFDocument, StandardFonts } from '../public/js/bundletoolPdfLib.js';
 import Config from '../public/js/bundletoolConfig.js';
 import { IndexData } from '../public/js/bundletoolIndexData.js';
-import { createTocEntries, makeDummyTocPages, makeTocPages } from '../public/js/bundletoolToc.js';
+import { createTocEntries, frontPadding, makeDummyTocPages, makeTocPages } from '../public/js/bundletoolToc.js';
 import { buildPageLabels, flattenFooterConfig } from '../public/js/bundletoolPages.js';
 import { flattenConfig } from '../public/js/bundletoolMeta.js';
 import { buildBundlePdf } from '../public/js/bundletoolBuild.js';
-
-const TOC_OPTIONS = {
-  font: { family: 'helvetica', sizeTitle: 18, sizeProject: 14, sizeTable: 11 },
-  color: { headerFill: [200, 200, 200] },
-  table: { showBorders: true, cellPadding: 2, lineHeight: 1.3 },
-  margins: { top: 25, right: 22, bottom: 25, left: 22 },
-};
 
 /** The page height of document number `d` (1-based): 700 + d points, so the source of a page can be read from its size. */
 export const heightOfDoc = (d) => 700 + d;
@@ -53,6 +46,7 @@ export async function buildRealBundle({ sections, options = {}, cover = true, he
     pageOptions: { coversheet: cover, coverSource: cover ? 'uploaded' : 'none', printableBundle: false },
     ...options,
   });
+  const printable = config.getOption('pageOptions.printableBundle');
   let d = 0;
   const built = sections.map((s, si) => ({
     sectionID: String(si + 1).padStart(4, '0'), sectionLabel: s.label ?? String.fromCharCode(65 + si), sectionName: s.name ?? `Section ${si + 1}`,
@@ -64,8 +58,9 @@ export async function buildRealBundle({ sections, options = {}, cover = true, he
   config.validateOptions();
 
   const tocEntries = await createTocEntries(indexData, config);
-  const expected = await makeDummyTocPages(tocEntries, TOC_OPTIONS, config);
-  const [tocPdf, rows] = await makeTocPages(tocEntries, TOC_OPTIONS, config, expected);
+  const indexPages = await makeDummyTocPages(tocEntries, config);
+  const expected = indexPages + frontPadding(config, indexPages);
+  const [tocPdf, rows] = await makeTocPages(tocEntries, config, expected);
 
   const fileEntries = [];
   const docs = [];
@@ -81,7 +76,7 @@ export async function buildRealBundle({ sections, options = {}, cover = true, he
     coverBytes: cover ? await fx.makePdf(1, 'COVER') : null,
     tocBytes: tocPdf,
     fileEntries,
-    printable: false,
+    printable,
     pageSize: config.getOption('pageOptions.pageSize'),
     footerConfig: flattenFooterConfig(config),
     pageLabels: buildPageLabels(tocEntries, config.getOption('pageNumbering.pageNumberPerSection')),
@@ -93,7 +88,7 @@ export async function buildRealBundle({ sections, options = {}, cover = true, he
   });
   let page = frontMatterCount + 1;
   for (const section of built) {
-    for (const f of section.files) { docs.push({ d: f._d, pages: f.pageCount, start: page, title: f.title }); page += f.pageCount; }
+    for (const f of section.files) { docs.push({ d: f._d, pages: f.pageCount, start: page, title: f.title }); page += f.pageCount + (printable && f.pageCount % 2 ? 1 : 0); }
   }
-  return { bytes, docs, pageCount: frontMatterCount + docs.reduce((n, x) => n + x.pages, 0), indexPages: expected };
+  return { bytes, docs, pageCount: page - 1, indexPages };
 }

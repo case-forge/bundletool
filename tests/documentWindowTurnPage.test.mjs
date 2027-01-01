@@ -7,12 +7,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { modal, state, $, tick, until, anglesOf, createCanvas, open } from './documentWindowHarness.mjs';
 
-const choose = (scope) => {
-  const radio = $(scope === 'page' ? 'rotate-scope-page' : 'rotate-scope-document');
-  $('rotate-scope-page').checked = scope === 'page';
-  $('rotate-scope-document').checked = scope !== 'page';
-  radio.dispatchEvent({ type: 'change', target: radio, preventDefault() {}, stopPropagation() {} });
-};
+const scopeShown = () => ($('rotate-scope-label').textContent === 'Turn one page' ? 'page' : 'document');
+const choose = (scope) => { if (scopeShown() !== scope) $('rotate-scope').click(); };
 /** Whether the picture drawn is on its side (wider than tall): an A4 page turned a quarter. */
 async function drawnSideways(t) {
   if (!createCanvas) { t.skip('@napi-rs/canvas is not installed: nothing is drawn'); return null; }
@@ -24,14 +20,13 @@ async function drawnSideways(t) {
 
 test('the window opens on This page, every time, whatever it was left on', async () => {
   await open('scope.pdf', 3);
-  assert.equal($('rotate-scope-page').checked, true);
-  assert.equal(Boolean($('rotate-scope-document').checked), false);
+  assert.equal(scopeShown(), 'page');
   $('rotate-right').click();
   assert.equal($('rotate-status').textContent, 'This page turned right, 90 degrees');
   choose('document');
   $('rotate-close').click();
   await open('scope-again.pdf', 3);
-  assert.equal($('rotate-scope-page').checked, true, 'not what the last window was left on');
+  assert.equal(scopeShown(), 'page', 'not what the last window was left on');
   $('rotate-close').click();
 });
 
@@ -105,8 +100,23 @@ test('Redo OCR writes a single page\'s turn first, and only that page\'s', async
   $('rotate-ocr').click();
   await until(() => seen.length === 1, 'Redo OCR to start');
   assert.deepEqual(seen[0], [0, 270, 0]);
-  await until(() => $('rotate-ocr-label').textContent === 'OCR', 'Redo OCR to finish');
+  await until(() => $('rotate-tools-label').textContent === 'Tools', 'Redo OCR to finish');
   assert.equal($('rotate-ocr-note').classList.contains('hidden'), true);
   $('rotate-close').click();
   assert.deepEqual(await anglesOf(state.filesMap.get(name)), [0, 270, 0]);
+});
+
+test('Turn puts its buttons in the place of Tools, and Done puts Tools back with the turn still waiting', async () => {
+  await open('turn-tool.pdf', 2);
+  const on = () => !$('turn-panel').classList.contains('hidden') && !$('turn-actions').classList.contains('hidden') && $('rotate-modal').classList.contains('bt-rotate-turning');
+  assert.equal(on(), false);
+  $('rotate-turn').click();
+  assert.equal(on(), true);
+  $('rotate-right').click();
+  $('turn-done').click();
+  assert.equal(on(), false);
+  assert.equal($('rotate-ocr-note').classList.contains('hidden'), false, 'the window says the turn is saved when it closes');
+  $('rotate-turn').click();
+  $('rotate-close').click();
+  assert.equal(on(), false, 'and the next document starts with Tools');
 });

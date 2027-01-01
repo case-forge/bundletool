@@ -40,28 +40,10 @@ import { applyMetaToDoc, flattenConfig } from './bundletoolMeta.js';
 import { removeTaggedFooters } from './bundletoolFooter.js';
 import { applyWatermarkToDoc } from './bundletoolWatermark.js';
 import { copyAllPages } from './bundletoolMerge.js';
-import { PAGE_SIZES, DEFAULT_PAGE_SIZE } from './bundletoolPageSize.js';
+import { pageSizeKeyOf } from './bundletoolPageSize.js';
 import { withoutPageLinks, addLink } from './bundletoolSplitLinks.js';
 
-/** The index options the main build uses (bundletoolMain.js); the part index must look like the bundle's. */
-const TOC_OPTIONS = {
-  font: { family: 'helvetica', sizeTitle: 18, sizeProject: 14, sizeTable: 11 },
-  color: { headerFill: [200, 200, 200] },
-  table: { showBorders: true, cellPadding: 2, lineHeight: 1.3 },
-  margins: { top: 25, right: 22, bottom: 25, left: 22 },
-};
-
 const SECTION_ID = /^\d{4}$/;
-
-/** The page-size key whose points match a page, else the default. */
-function pageSizeKeyFor(width, height) {
-  for (const [key, entry] of Object.entries(PAGE_SIZES)) {
-    const [w, h] = entry.points;
-    const close = (a, b) => Math.abs(a - b) < 3;
-    if ((close(width, w) && close(height, h)) || (close(width, h) && close(height, w))) return key;
-  }
-  return DEFAULT_PAGE_SIZE;
-}
 
 /**
  * What the own-index splitter needs to know about a bundle, read once: the documents in page order with the
@@ -115,12 +97,10 @@ export function prepareOwnSplit(srcDoc, payload) {
   // The two longest labels the bundle printed are enough to size a blanking box that covers all of them.
   const longest = [...new Set(originalTexts)].sort((a, b) => b.length - a.length).slice(0, 2);
 
-  const first = srcDoc.getPage(0);
-  const { width, height } = first.getSize();
   return {
     pageCount, docs, docsStart, hasCover, perSection, style,
     bareTexts, longestOldLabels: longest,
-    pageSizeKey: pageSizeKeyFor(width, height),
+    pageSizeKey: pageSizeKeyOf(payload, srcDoc),
     sectionFirst,
   };
 }
@@ -215,8 +195,8 @@ export async function buildOwnPart(srcDoc, payload, ctx, fromPage, toPage, { par
       if (label !== undefined) entry.bundlePage = label;
     }
   }
-  const expectedTocLength = await makeDummyTocPages(tocEntries, TOC_OPTIONS, config);
-  const [tocBytes, coordinates, tocPages] = await makeTocPages(tocEntries, TOC_OPTIONS, config, expectedTocLength);
+  const expectedTocLength = await makeDummyTocPages(tocEntries, config);
+  const [tocBytes, coordinates, tocPages] = await makeTocPages(tocEntries, config, expectedTocLength);
   if (tocPages !== expectedTocLength) throw new Error('The part index changed length between measuring and drawing.');
 
   // Assemble: cover, index, documents.

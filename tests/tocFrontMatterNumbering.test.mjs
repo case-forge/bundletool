@@ -86,3 +86,11 @@ test("front matter numbering 'roman': the cover and index are both numbered in l
   assert.match(pageText(built.bytes, 1), /\bi\b/, 'the cover carries the roman numeral i');
   assert.match(pageText(built.bytes, 2), /\bii\b/, 'the index page carries the roman numeral ii');
 });
+
+test('pages numbered per section: a section heading in the index ends at the section\'s last page, not one past it', { skip: !HAVE_PDFTOTEXT && 'pdftotext is needed to read the built pages' }, async () => {
+  const built = await buildRealBundle({ sections: SECTIONS, options: { pageNumbering: { pageNumberPerSection: true } } });
+  const indexText = Array.from({ length: built.indexPages }, (_, i) => pageText(built.bytes, 2 + i)).join('\n');
+  // Applications is 2 + 1 pages and Statements 3 + 2.
+  assert.match(indexText, /Applications\s+\S*?1 - \S*?3\s*$/m);
+  assert.match(indexText, /Statements\s+\S*?1 - \S*?5\s*$/m);
+});

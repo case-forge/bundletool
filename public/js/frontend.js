@@ -37,6 +37,10 @@ import { triggerDownload } from './frontend/bundleUI.js';
 
 import { icon } from './frontend/icons.js';
 import { lazyImport } from '/js/shared/lazy-load.js';
+import { BASIC_INFO_FIELD_IDS, watchEarlyTyping } from './frontend/earlyTyping.js';
+
+// From the first moment: the last session is put back a little later and must not write over new typing.
+const earlyTyping = watchEarlyTyping();
 const form = document.getElementById('upload-form');
 
 /** For text interpolated into innerHTML. Titles and filenames are typed by
@@ -78,6 +82,7 @@ window.addEventListener('DOMContentLoaded', () => {
   setupFormDraft();
   const applyDraft = () => restored
     .then(restoreFormDraft, restoreFormDraft)
+    .then(() => earlyTyping.keep())
     .then(() => window.btReapplySettingsLink?.());
   if (document.readyState === 'complete') applyDraft();
   else window.addEventListener('load', applyDraft);
@@ -222,7 +227,7 @@ window.addEventListener('DOMContentLoaded', () => {
       return `Could not delete the saved copies: ${err?.message || 'the browser refused'}. Error code BT-SAVE-03`;
     }
   }
-  const WIPED = 'Everything this browser had saved has been deleted. What is on this page stays until you close it, and nothing is saved again until you change something.';
+  const WIPED = 'Everything this browser had saved has been deleted. Your current work stays on screen until you close or refresh the page. Saving starts again when you next make a change.';
   // The restored-session notice is about the documents it just put back, so its Delete all clears those from the page
   // as well (the person is asked twice first).
   const WIPED_WITH_PAGE = 'Everything this browser had saved has been deleted, and what was put back on this page (the documents, Basic Information and the cover page text) is cleared too. Nothing is saved again until you add something.';
@@ -302,14 +307,14 @@ window.addEventListener('DOMContentLoaded', () => {
     try {
       manifest = await parseManifest(file);
     } catch (err) {
-      if (!refusedForLimit(err)) showErrorModal({ code: 'BT-MAN-01', title: 'Could not import section', message: err.message });
+      if (!refusedForLimit(err)) showErrorModal({ code: 'BT-MAN-01', title: 'Could not import that layout', message: err.message });
       return;
     }
     let added, missing;
     try {
       ({ added, missing } = await importManifest(manifest, []));
     } catch (err) {
-      if (!refusedForLimit(err)) showErrorModal({ code: 'BT-MAN-02', title: 'Could not import section', message: 'That file could not be imported, so the current bundle was left as it was.', error: err });
+      if (!refusedForLimit(err)) showErrorModal({ code: 'BT-MAN-02', title: 'Could not import that layout', message: 'That file could not be imported, so the current bundle was left as it was.', error: err });
       return;
     }
     if (missing.length > 0) {
@@ -576,7 +581,6 @@ window.addEventListener('DOMContentLoaded', () => {
 // Box 1 (Basic Information): empties the four fields as if cleared by hand, so autosave and the clear icons react.
 // A new matter starts with a cover that follows Basic Information again: a leftover title or "Prepared by" from the
 // last matter must not reach the next. Used by box 1's own Clear All and by the restored-session notice's Delete all.
-const BASIC_INFO_FIELD_IDS = ['config-claimNumber', 'config-bundleTitle', 'config-projectName', 'config-author'];
 function clearBasicInformation() {
   BASIC_INFO_FIELD_IDS.forEach((id) => {
     const input = document.getElementById(id);

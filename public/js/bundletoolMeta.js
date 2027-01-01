@@ -388,7 +388,7 @@ export function applyMetaToDoc(doc, tocTableRowCoordinates, tocEntries, cv, onPr
   // Bookmarks left out (pageOptions.leaveOutBookmarks): no outline is written at all.
   const bookmarks = cv['pageOptions.leaveOutBookmarks'] === true
     ? 0 : setOutline(doc, buildOutlineTree(tocEntries, cv, indexPageIndex));
-  onProgress?.('Preparing file for save…');
+  onProgress?.('Getting your file ready…');
 
   const payloadLength = setMetadata(doc, tocEntries, cv);
   console.log(`[meta] ${links} index links, ${bookmarks} bookmarks, ${payloadLength}-char bundle index`);

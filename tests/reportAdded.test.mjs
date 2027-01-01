@@ -27,11 +27,12 @@ test('several rejected files are listed in one message', () => {
   assert.deepEqual(shown[0].items, ['"a.png": damaged or cut short', '"b.tif": too large', '"c.docx": could not be read as a Word document']);
 });
 
-test('a very large bundle keeps its own warning and names the rejected files in it', () => {
+test('a very large bundle: the rejected files come first, then the size warning', () => {
   const shown = [];
   reportAdded([skip('a.png', 'too large', []), skip('b.png', 'damaged or cut short', [])], 5000, 10, '', (m) => shown.push(m));
   assert.equal(shown.length, 1);
-  assert.equal(shown[0].title, 'Very large bundle');
+  assert.equal(shown[0].title, 'Some files were not added');
+  assert.match(shown[0].message, /damaged or cut short\.\n\nYour documents total 5000 pages/);
   assert.match(shown[0].message, /2 files were not added: "a\.png": too large; "b\.png": damaged or cut short/);
 });
 

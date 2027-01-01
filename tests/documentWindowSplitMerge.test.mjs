@@ -54,12 +54,10 @@ async function setup(pages, below = null) {
 const closed = () => modal.classList.contains('hidden');
 const asking = () => !$('rotate-remove-confirm').classList.contains('hidden');
 
-test('the four buttons are there, in order', async () => {
+test('every tool is in the Tools list, Turn first and Remove last', async () => {
   await setup(3);
-  const at = ['rotate-ocr', 'rotate-remove', 'rotate-split', 'rotate-merge'].map((id) => html.indexOf(`id="${id}"`));
-  assert.ok(at.every((i, k) => i > 0 && (k === 0 || i > at[k - 1])), 'OCR, Remove, Split, Merge in that order in one row');
-  assert.match(html.slice(at[1], html.indexOf('</button>', at[1])), /<span>Remove<\/span>/);
-  assert.match(html.slice(at[1], html.indexOf('>', at[1])), /title="Remove page:/);
+  const list = html.slice(html.indexOf('id="rotate-tools-list"'), html.indexOf('id="turn-actions"'));
+  assert.deepEqual([...list.matchAll(/<button id="([^"]+)"/g)].map((m) => m[1]), ['rotate-turn', 'rotate-draw', 'rotate-redact', 'rotate-ocr', 'rotate-split', 'rotate-merge', 'rotate-remove']);
   $('rotate-close').click();
 });
 
@@ -126,7 +124,7 @@ test('Merge asks first, then adds the document below onto the end and its row go
   const { name, belowName, tbody, file } = await setup(2, 3);
   assert.equal($('rotate-merge').disabled, false);
   $('rotate-merge').click();
-  assert.equal($('rotate-remove-question').textContent, `Add "${belowName}" (3 pages) onto the end of this document? They become one document, and the one below leaves the bundle.`);
+  assert.equal($('rotate-remove-question').textContent, `Add "${belowName}" (3 pages) onto the end of this document? They'll become one document, in this row.`);
   assert.equal($('rotate-remove-yes').textContent, 'Merge');
   $('rotate-remove-keep').click();
   await tick();

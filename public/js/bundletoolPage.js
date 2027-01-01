@@ -709,7 +709,7 @@
       const svg = host.querySelector('svg');
       if (svg) { svg.style.width = '100%'; svg.style.height = 'auto'; svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'QR code for these settings'); }
       document.getElementById('share-code-note').textContent =
-        `${qr.getModuleCount()}×${qr.getModuleCount()} · ${url.length} characters. Scanning opens BundleTool with these settings ready to save.`;
+        'Scanning it opens BundleTool with these settings applied.';
     } catch (err) {
       // A code too large for any QR version throws here. Say so plainly and
       // leave the link, rather than rendering something unscannable.
@@ -776,6 +776,8 @@
       codeLine.textContent = shown ? 'Error code ' + shown : '';
       codeLine.classList.toggle('hidden', !shown);
     }
+    // Delete all is for saved work that came back, never for settings from a link.
+    document.getElementById('restore-notice-delete-all')?.classList.add('hidden');
     box.classList.remove('hidden');
   }
   async function applyIncomingSettingsLink(announce) {
@@ -784,7 +786,7 @@
       const { count: n, cover } = await applySettingsCode(incomingSettingsCode);
       if (announce) {
         const coverNote = cover.length
-          ? ` It also set the coversheet's ${cover.map((k) => ({ courtName: 'court name', matterOf: '"In the matter of" line', partyLabel1: 'first party label', partyLabel2: 'second party label', caseNumberLabel: 'case number label', preparedByLabel: 'prepared by label', partyJoiner: 'party joiner', coverLayout: 'layout', coverCaseLine: 'case number position', coverLabelPlacement: 'party label position', coverPartyAlign: 'party alignment', coverCaseAlign: 'case number alignment', coverHeadingAlign: 'court alignment' }[k])).join(', ')}.`
+          ? ` It also set the coversheet's ${cover.map((k) => ({ courtName: 'court name', matterOf: '"In the matter of" line', partyLabel1: 'first party label', partyLabel2: 'second party label', caseNumberLabel: 'case number label', preparedByLabel: 'prepared by label', partyJoiner: 'word between the parties', coverLayout: 'layout', coverCaseLine: 'case number position', coverLabelPlacement: 'party label position', coverPartyAlign: 'party alignment', coverCaseAlign: 'case number alignment', coverHeadingAlign: 'court alignment' }[k])).join(', ')}.`
           : '';
         showSettingsNotice({ code: null, title: 'Settings from a link were applied', message:
           `The link you opened set ${n} setting${n === 1 ? '' : 's'} in Advanced Settings.${coverNote} Use Reset there to go back to the standard ones.` });

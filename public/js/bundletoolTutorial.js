@@ -27,7 +27,7 @@ export const STEPS = [
   {
     element: null,
     title: 'Welcome to BundleTool',
-    body: 'BundleTool creates PDF bundles for use in court, tribunals, meetings and other legal settings. You give it the files, and the bundle is created automatically.',
+    body: 'BundleTool creates PDF bundles for use in court, tribunals, meetings and other legal settings. Add your files and it builds the bundle for you.',
   },
   {
     element: null,
@@ -37,7 +37,7 @@ export const STEPS = [
   {
     element: 'step-1-info',
     title: 'Step 1: Basic Information',
-    body: 'Start with the case reference, the bundle title, the parties and who prepared the bundle. A watermark and a bundle password live in Advanced Settings, under Confidentiality & Security.',
+    body: 'Start with the case reference, the bundle title, the parties and who prepared the bundle. You can add a watermark or password in Advanced Settings, under Confidentiality & Security.',
   },
   {
     element: 'file-drop-zone',
@@ -50,39 +50,40 @@ export const STEPS = [
     body: [
       'Click "Add Section" to divide your bundle into named parts, for example "A: Correspondence" or "B: Witness Statements". You can drag documents between sections, and drag whole sections to reorder them.',
       'Each section header also has a witness statement cover button: it draws a cover page for that section alone, in the same style as the main coversheet.',
-      'Export saves your section names as a small file (not the documents themselves). Import it into a similar bundle to rebuild the same shape.',
+      'Export saves your section names, document titles, dates and settings as a small file (not the documents themselves). Import it to reuse them in a similar bundle.',
     ],
   },
   {
     element: 'coversheet-column',
     title: 'Coversheet',
-    body: '"Add Coversheet" opens the coversheet maker: fill in the court, the parties and the case subheading and watch the live preview. The reference, title and Prepared By start as Basic Information\'s, and changing them here changes the coversheet only. Or add your own front page, such as a firm letterhead, as a PDF, Word document or photo. A bundle never carries two covers.',
+    body: '"Add Coversheet" opens the coversheet maker: fill in the court, the parties and the case subheading and watch the live preview. The reference, title and Prepared By are copied from Basic Information. Changes you make here only affect the coversheet. Or add your own front page, such as a firm letterhead, as a PDF, Word document or photo. A bundle can only have one cover.',
   },
   {
     element: 'file-table',
     title: 'Step 3: Review Table',
     body: [
       'Check names and dates here: click any title or date to edit it, and drag rows to reorder them. The faded rows are examples.',
-      [
-        'Each row has four buttons: remove, up, down, and the eye, which opens the document.',
-        'Page through it, or type a page number.',
-        'Zoom with the magnifier buttons, or pinch the page on a phone.',
-        'Turn a sideways scan with the two turn buttons at the left; the turn is written when you close the window.',
-        'Turn page turns just the page shown; Turn all pages turns them all.',
-        'A scanned page is read automatically so its text can be searched; Redo OCR reads it again if that went wrong.',
-        'A note says when a page looks blank.',
-        'Remove page takes out the page shown, once you confirm it.',
-        'Split cuts the document after the page shown and puts the rest in a new document just below; Merge adds the document below onto the end of this one. While OCR reads, its button is Stop.',
-      ].join(' '),
-      'Download, at the top of the table, gives back a section, the changed documents or all of them, in one zip.',
+      'Each row has four buttons: remove, up, down, and the eye, which opens the document.',
+      'Download, at the top of the table, saves a section, the changed documents or all of them. One document comes as a PDF, more as a zip.',
     ],
     showPlaceholderRows: true,
     showDownload: true,
   },
   {
+    element: 'file-table',
+    title: 'The document window',
+    body: [
+      'The eye opens a window where you can page through the document or type a page number, zoom, and turn pages. A turn is saved when you close the window.',
+      'Tools holds the rest. Mark draws on the page with a highlighter or a pen. Remove page takes out the page shown, once you confirm it. Split cuts the document in two after that page. Merge adds the document below onto the end.',
+      'Redact blacks out names, addresses or numbers for good: find them by typing, drag over them, or draw a box. Nothing changes until you press Black out and confirm.',
+      'Scans are made searchable automatically. If that went wrong, use Redo OCR. A note tells you when a page looks blank.',
+    ],
+    showPlaceholderRows: true,
+  },
+  {
     element: 'step-4-choice',
     title: 'Step 4: Create Bundle',
-    body: '"Create Bundle" builds the complete PDF with an index, page numbers and bookmarks; "Preview Index" shows just the contents page first; "Just Assemble" joins your documents in order with nothing added, no index, page numbers or bookmarks. If sections, a coversheet or case details are missing, you are asked once and can continue.',
+    body: '"Create Bundle" builds the complete PDF with an index, page numbers and bookmarks; "Preview Index" shows just the contents page first; "Just Assemble" joins your documents in order with nothing added, no index, page numbers or bookmarks. If sections, a coversheet or case details are missing, BundleTool tells you first and you can continue without them.',
   },
   {
     // The next three steps open the header menu and spotlight one item each.
@@ -97,7 +98,7 @@ export const STEPS = [
     element: 'finished-bundles-btn',
     openAppsMenu: true,
     title: 'Menu: Bundles',
-    body: 'Bundles holds the ones this browser has already made, each with a Split for email option (by size, or by section). To reopen a finished bundle for editing, add its PDF like any other file: BundleTool recognises its own bundles and offers to open or split them.',
+    body: 'Bundles lists the ones you\'ve already made in this browser, each with a Split for email option (by size, or by section). To reopen a finished bundle for editing, add its PDF like any other file: BundleTool recognises its own bundles and offers to open or split them.',
   },
   {
     element: 'tutorial-open-btn',
@@ -232,6 +233,7 @@ function buildUI() {
     'position:fixed', 'z-index:10001',
     'bottom:20px', 'left:50%', 'transform:translateX(-50%)',
     'width:min(500px,calc(100vw - 24px))',
+    'max-height:calc(100vh - 40px)', 'overflow-y:auto',
     `background:${tone.surface}`, 'border-radius:16px',
     `box-shadow:${tone.shadow}`,
     `border:1px solid ${tone.border}`,
@@ -250,8 +252,8 @@ function buildUI() {
       </div>
       <p id="tut-body" style="margin:0 0 16px;font-size:var(--fs-body);color:${tone.inkDim};line-height:1.65;"></p>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <div id="tut-dots" style="display:flex;gap:5px;flex-shrink:0;"></div>
-        <div style="display:flex;gap:8px;">
+        <div id="tut-dots" style="display:flex;flex-wrap:wrap;gap:5px;min-width:0;"></div>
+        <div style="display:flex;gap:8px;flex-shrink:0;">
           <button id="tut-prev" style="padding:8px 16px;background:transparent;border:none;border-radius:8px;font-size:var(--fs-body);font-weight:400;color:${tone.inkDim};cursor:pointer;display:none;align-items:center;gap:6px;">
             ${arrowIcon('arrow_back')}Back
           </button>

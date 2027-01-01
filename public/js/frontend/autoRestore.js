@@ -98,7 +98,7 @@ export async function runAutoRestore({ listSnapshots, loadSnapshot, applySnapsho
         code: null,
         canDelete: true,
         title: 'Your last session is back',
-        message: `${what[0].toUpperCase()}${what.slice(1)}. To start clean, use Delete all below to remove everything this browser has stored, or the bin icons in Basic Information and the Review Table.`,
+        message: `${what[0].toUpperCase()}${what.slice(1)}. To start again, choose Delete all to remove everything saved in this browser, or use the bin icons to clear one part.`,
       });
     }
   } catch (err) {

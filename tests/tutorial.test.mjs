@@ -23,12 +23,11 @@ test('every step\'s target is on the page', () => {
   for (const id of targets) assert.ok(ids.has(id), `#${id} is in the templates`);
 });
 
-test('the Review Table step speaks of the four row buttons, the document window and Download', () => {
-  const step = STEPS.find((s) => s.element === 'file-table');
-  const body = text(step);
-  for (const words of ['four buttons', 'the eye', 'type a page number', 'close the window', 'Redo OCR', 'looks blank', 'Download']) {
-    assert.ok(body.includes(words), `mentions ${words}`);
-  }
+test('the Review Table steps speak of the four row buttons and Download, then of the document window', () => {
+  const [step, view] = STEPS.filter((s) => s.element === 'file-table');
+  for (const words of ['four buttons', 'the eye', 'Download']) assert.ok(text(step).includes(words), `mentions ${words}`);
+  for (const words of ['type a page number', 'close the window', 'Remove page', 'Split', 'Merge', 'Redact', 'Redo OCR', 'looks blank']) assert.ok(text(view).includes(words), `mentions ${words}`);
+  assert.equal(view.showPlaceholderRows, true);
   assert.equal(step.showPlaceholderRows, true);
   assert.equal(step.showDownload, true, 'the step shows the Download button while it is on screen');
   for (const s of STEPS) {

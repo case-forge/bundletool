@@ -1,11 +1,11 @@
 export const BUNDLE_STEPS = [
-  'Validating configuration…',
-  'Creating index entries…',
-  'Generating index pages…',
-  'Merging documents…',
-  'Merging index with documents…',
-  'Adding page numbering…',
+  'Checking settings…',
+  'Listing the documents…',
+  'Building the index…',
+  'Joining the documents…',
+  'Adding the index…',
+  'Adding page numbers…',
   'Adding hyperlinks…',
   'Adding bookmarks…',
-  'Preparing file for save…',
+  'Getting your file ready…',
 ];

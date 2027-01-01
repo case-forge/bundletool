@@ -61,7 +61,7 @@ test('Wait: the question names the document being read now; waiting shows its pr
   const settled = settleReadingBeforeBuild();
   await tick();
   assert.equal(open('ocr-wait-modal'), true);
-  assert.match($('ocr-wait-msg').textContent, /^The text of "scan\.pdf" is still being read\. Wait for it, or skip this document/);
+  assert.match($('ocr-wait-msg').textContent, /^The text of "scan\.pdf" is still being read\. Wait, or build the bundle now without making this document searchable/);
   $('ocr-wait-wait').click();
   await tick();
   assert.equal(open('ocr-wait-modal'), false);

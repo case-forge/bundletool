@@ -172,12 +172,12 @@ test('Create Bundle asks about the document being read now, by name, with its ow
   assert.equal(documentToAskAbout(), 'first.pdf', 'nothing read yet: the first waiting');
   readingBegun('second.pdf');
   assert.equal(documentToAskAbout(), 'second.pdf', 'the one being read now');
-  assert.equal(readingQuestionText('second.pdf'), 'The text of "second.pdf" is still being read. Wait for it, or skip this document and build without its text? 1 more document waits after it.');
+  assert.equal(readingQuestionText('second.pdf'), 'The text of "second.pdf" is still being read. Wait, or build the bundle now without making this document searchable? 1 more document waits after it.');
   readingStarted('second.pdf', 3);
   now = 10000;
   pageRead('second.pdf', 1, 3);
-  assert.equal(readingQuestionText('second.pdf'), 'The text of "second.pdf" is still being read (about 20 s left). Wait for it, or skip this document and build without its text? 1 more document waits after it.');
-  assert.equal(readingQuestionText('first.pdf'), 'The text of "first.pdf" has not been read yet (about 20 s left). Wait for it, or skip this document and build without its text? 1 more document waits after it.');
+  assert.equal(readingQuestionText('second.pdf'), 'The text of "second.pdf" is still being read (about 20 s left). Wait, or build the bundle now without making this document searchable? 1 more document waits after it.');
+  assert.equal(readingQuestionText('first.pdf'), 'The text of "first.pdf" has not been read yet (about 20 s left). Wait, or build the bundle now without making this document searchable? 1 more document waits after it.');
   assert.equal(readingWaitText('second.pdf'), 'Reading the text of "second.pdf", page 2 of 3, about 20 s left…');
   trackReading('forced.pdf', { status: 'reading', source: 'force', pagesToRead: 1 });
   assert.equal(documentToAskAbout(), 'second.pdf', 'the automatic reading is named before a Redo OCR');

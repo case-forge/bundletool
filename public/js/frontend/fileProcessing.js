@@ -286,7 +286,7 @@ export async function processFiles(files, targetTbody, beforeRow = null, { allow
       skip(name, 'not a valid PDF', () => showErrorModal({
         code: 'BT-ADD-12',
         title: 'Not a valid PDF file',
-        message: `"${name}" does not appear to be a valid PDF file. Please check the file and try again. Reasons may include a file that is not really a PDF, one that is too badly damaged to recover (try to get a better copy), or one signed by software that adds non-standard elements (try printing it to a new PDF to flatten it).`,
+        message: `We couldn't open "${name}" as a PDF. It may be another type of file, or too badly damaged to recover: try to get a better copy. If it was signed electronically, try printing it to a new PDF.`,
       }));
       continue;
     }
@@ -302,12 +302,12 @@ export async function processFiles(files, targetTbody, beforeRow = null, { allow
       }
       if (inspect.pages > MAX_PDF_PAGES) {
         refuseIt('BT-ADD-14', `too many pages (${inspect.pages.toLocaleString('en-GB')})`, 'That PDF has too many pages',
-          `has ${inspect.pages.toLocaleString('en-GB')} pages, more than the ${MAX_PDF_PAGES.toLocaleString('en-GB')} one document may have here, so it was not added. Split it into parts in a PDF tool, then add the parts.`);
+          `has ${inspect.pages.toLocaleString('en-GB')} pages, over the limit of ${MAX_PDF_PAGES.toLocaleString('en-GB')} pages per document, so it was not added. Split it into parts in a PDF tool, then add the parts.`);
         continue;
       }
       if (inspect.maxEdge > MAX_PAGE_POINTS) {
         const metres = (inspect.maxEdge / 72 * 0.0254).toFixed(1);
-        refuseIt('BT-ADD-15', 'pages far larger than paper', 'That PDF has enormous pages',
+        refuseIt('BT-ADD-15', 'pages far larger than paper', 'That PDF has very large pages',
           `has pages about ${metres} metres across (an A0 poster is 1.2 metres), which cannot be drawn reliably, so it was not added. Print it to a normal paper size (A4 or A3) from a PDF reader and add that.`);
         continue;
       }
@@ -469,14 +469,15 @@ export function reportAdded(skipped, totalPagesNow, totalSizeMbNow, dupNote = ''
  */
 export function maybeWarnLargeBundleOnAdd(totalPagesNow, totalSizeMbNow, dupNote = '', warnFn = showUploadWarningModal, noteTitle = null, code = null, action = undefined) {
   if (isLargeBundle(totalPagesNow, totalSizeMbNow)) {
+    const leftOut = code !== null;   // files were left out in the same drop: say that first
     const parts = [];
     if (totalPagesNow  > LARGE_BUNDLE_PAGES) parts.push(`${totalPagesNow} pages`);
     if (totalSizeMbNow > LARGE_BUNDLE_MB)    parts.push(`${totalSizeMbNow.toFixed(1)} MB`);
     warnFn({
       code,
-      title: 'Very large bundle',
-      message: `Your documents total ${parts.join(' and ')}. Court bundles over ${LARGE_BUNDLE_PAGES.toLocaleString('en-GB')} pages or ${LARGE_BUNDLE_MB} MB are rare. Consider splitting the documents into separate volumes (for example "Bundle A" and "Bundle B"). If you proceed, BundleTool may take longer than usual to process.`
-        + (dupNote ? `\n\n${dupNote}` : ''),
+      title: leftOut ? 'Some files were not added' : 'Very large bundle',
+      message: (leftOut ? `${dupNote}\n\n` : '') + `Your documents total ${parts.join(' and ')}. Court bundles over ${LARGE_BUNDLE_PAGES.toLocaleString('en-GB')} pages or ${LARGE_BUNDLE_MB} MB are rare. Consider splitting the documents into separate volumes (for example "Bundle A" and "Bundle B"). You can carry on, but it may take longer than usual.`
+        + (dupNote && !leftOut ? `\n\n${dupNote}` : ''),
       action,
     });
     return true;

@@ -19,7 +19,7 @@ import * as cfg from '../public/js/bundletoolConfig.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
 const TOOLS = {
-  bundletool: { script: path.join(root, 'scripts', 'build-cli.mjs'), name: 'bundletool', docs: btDocs, sources: ['scripts/build-cli.mjs'], topics: ['manifest', 'settings', 'inputs'] },
+  bundletool: { script: path.join(root, 'scripts', 'build-cli.mjs'), name: 'bundletool', docs: btDocs, sources: ['scripts/build-cli.mjs', 'scripts/cliRedact.mjs'], topics: ['manifest', 'settings', 'inputs', 'redact'] },
 };
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'clihelp-'));

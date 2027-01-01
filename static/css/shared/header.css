@@ -16,10 +16,10 @@
 }
 
 /* The header reads its own copy of the shared surface and text colours, so it is the same colour
-   on every page, including Chambers Finder (whose --surface differs) and BundleTool's Modern dark
+   on every page, including Chambers Finder (whose --surface and --card differ) and BundleTool's Modern dark
    (which sets its own --text). BundleTool's Classic palette keeps its own, being Classic's alone. */
-[data-theme="light"]:not([data-palette="classic"]) .home-header { --surface: #f6f0e7; --text: #1e2939; color: var(--text); }
-[data-theme="dark"]:not([data-palette="classic"]) .home-header { --surface: #121721; --text: #f0ebe3; color: var(--text); }
+[data-theme="light"]:not([data-palette="classic"]) .home-header { --surface: #f6f0e7; --card: #fdfbf7; --text: #1e2939; color: var(--text); }
+[data-theme="dark"]:not([data-palette="classic"]) .home-header { --surface: #121721; --card: #191f2b; --text: #f0ebe3; color: var(--text); }
 
 .home-mark { display: flex; align-items: center; gap: 10px; }
 .home-mark img { width: 50px; height: 50px; object-fit: contain; }
