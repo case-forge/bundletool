@@ -11,8 +11,8 @@
 	are what the licence requires; the footer credit is there by choice.
 
 	There is no build number here: the version goes into the PDF metadata and
-	the bug-report modal through public/js/bundletoolVersion.js, which is kept
-	in step with hugo.toml by hand.
+	the bug-report modal through public/js/bundletoolVersion.js, which a
+	test keeps equal to package.json.
 -->
 <!-- No border-top line above the footer. -->
 <footer class="bt-fill-raised mt-auto">
@@ -30,7 +30,7 @@
 			<a href="https://caseforge.uk/" target="_blank" rel="noopener noreferrer" class="text-inherit no-underline hover:underline transition">More tools at caseforge.uk</a>
 			<a href="{{ site.Params.contactUrl }}" target="_blank" rel="noopener noreferrer" class="text-inherit no-underline hover:underline transition">Contact</a>
 			<a href="{{ site.Params.privacyUrl }}" target="_blank" rel="noopener noreferrer" class="text-inherit no-underline hover:underline transition">Privacy</a>
-			<span>&copy; 2026 CaseForge</span>
+			<span>&copy; <span data-year>{{ now.Format "2006" }}</span> CaseForge</span>
 		</p>
 	</div>
 </footer>
@@ -42,4 +42,5 @@
 <script src="{{ "js/shared/dialog.js" | relURL }}" defer></script>
 <script src="{{ "js/shared/clipboard.js" | relURL }}" defer></script>
 <script src="{{ "js/shared/bug-report.js" | relURL }}" defer></script>
+<script src="{{ "js/shared/footer-year.js" | relURL }}" defer></script>
 {{- end }}

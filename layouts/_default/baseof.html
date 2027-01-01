@@ -64,7 +64,7 @@
 		<script src="{{ "js/home-settings.js" | relURL }}" defer></script>
 		{{- else -}}
 		{{- $jsParts := slice -}}
-		{{- range slice "shared/drawer.js" "home-settings.js" "shared/dialog.js" "shared/clipboard.js" "shared/bug-report.js" "shared/back-to-top.js" -}}
+		{{- range slice "shared/drawer.js" "home-settings.js" "shared/dialog.js" "shared/clipboard.js" "shared/bug-report.js" "shared/back-to-top.js" "shared/footer-year.js" -}}
 		  {{- $jsParts = $jsParts | append (resources.Get (printf "site/js/%s" .)) -}}
 		{{- end -}}
 		{{- $chromeJs := resources.Concat "bundletool/built/chrome.js" $jsParts | minify | fingerprint -}}
