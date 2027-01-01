@@ -1,3 +1,2 @@
-// Hand-maintained, not generated. Keep it in step with [params] version in the
-// root hugo.toml by hand when it changes (two places, not one).
-export const BUNDLETOOL_VERSION = "1.6.0";
+// The version in every PDF's details. The same as package.json (tests/version.test.mjs).
+export const BUNDLETOOL_VERSION = "1.8.1";

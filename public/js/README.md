@@ -32,7 +32,7 @@ it, and `tests/policy.test.mjs` enforces it.
 | `bundletoolFontSettings.js` | Font tables for the index. |
 | `bundletoolTheme.js` | Light/dark/auto theme. |
 | `bundletoolTutorial.js` | The on-demand tour. |
-| `bundletoolVersion.js` | The version, edited by hand (there is no generator). |
+| `bundletoolVersion.js` | The version, the same as `package.json` (a test checks). |
 | `frontend.js`, `frontend/` | The page's own UI logic. |
 | `workers/` | One worker per heavy stage, terminated after use so its heap is freed. |
 
