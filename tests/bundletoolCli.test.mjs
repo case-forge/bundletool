@@ -454,7 +454,8 @@ test('a bundle over 350 pages warns about Practice Direction 27A, without failin
       const docs = path.join(sub, 'docs'); fs.mkdirSync(docs, { recursive: true });
       fs.writeFileSync(path.join(docs, 'big.pdf'), await fx.makePdf(sourcePages, 'PAGE'));
       const mp = path.join(sub, 'm.json');
-      fs.writeFileSync(mp, JSON.stringify({ schemaVersion: 1, sections: [{ sectionID: '0000', sectionLabel: 'A', files: [{ filename: 'big.pdf' }] }] }));
+      // OCR off: these pages hold a few letters each, so it would read all 1,349 of them, about three minutes, to count pages.
+      fs.writeFileSync(mp, JSON.stringify({ schemaVersion: 1, config: { 'ocr.mode': 'off' }, sections: [{ sectionID: '0000', sectionLabel: 'A', files: [{ filename: 'big.pdf' }] }] }));
       const out = path.join(sub, 'out.pdf');
       const r = cli(['--json', mp, docs, out]);
       assert.equal(r.status, 0, `${sourcePages} source pages: ${r.stdout + r.stderr}`);
@@ -550,6 +551,28 @@ test('--unpack: a print mode bundle with a generated cover comes back as its doc
     assert.match(first, /FAMILY COURT AT LEEDS/);
     assert.match(first, /-vs-/);
     assert.match(spawnSync('pdftotext', ['-f', '2', '-l', '2', '-layout', again, '-'], { encoding: 'utf8' }).stdout, /A: Papers/);
+  } finally { rm(d); }
+});
+
+test('--unpack: the blank page print mode puts after a one-page index is not taken for part of the first document', async () => {
+  const d = tmp();
+  try {
+    const docs = path.join(d, 'docs'); fs.mkdirSync(docs);
+    fs.writeFileSync(path.join(docs, 'odd.pdf'), await fx.makePdf(3, 'ODD'));
+    fs.writeFileSync(path.join(docs, 'even.pdf'), await fx.makePdf(2, 'EVEN'));
+    const mp = path.join(d, 'm.json');
+    fs.writeFileSync(mp, JSON.stringify({ schemaVersion: 1, config: { 'pageOptions.printableBundle': true },
+      sections: [{ sectionLabel: 'A', sectionName: 'Papers', files: [{ filename: 'odd.pdf' }, { filename: 'even.pdf' }] }] }));
+    const built = path.join(d, 'built.pdf');
+    const b = cli(['--json', mp, docs, built]);
+    assert.equal(b.status, 0, b.stdout + b.stderr);
+    assert.equal(await pageCountOf(built), 1 + 1 + 4 + 2, 'index, its blank, the odd document padded to 4, the even one');
+    assert.equal(b.json.pages.total, 8, 'the page total it reports is the one in the file');
+    const out = path.join(d, 'unpacked');
+    const u = cli(['--json', '--unpack', built, out]);
+    assert.equal(u.status, 0, u.stdout + u.stderr);
+    assert.equal(await pageCountOf(path.join(out, 'docs', 'odd.pdf')), 3);
+    assert.equal(await pageCountOf(path.join(out, 'docs', 'even.pdf')), 2);
   } finally { rm(d); }
 });
 

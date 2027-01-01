@@ -780,7 +780,7 @@ export async function runJustAssemble() {
     }
     readyStateShown = true;
     showBundleReadyState(pdfBytes, assembledFilename(document.getElementById('config-bundleTitle')?.value, new Date().toISOString().slice(0, 10)), {
-      readyMessage: 'Assembled!', saveLabel: 'Save PDF', previewLabel: 'Preview PDF', allowSplit: false, previewFn: openAssembledPreview,
+      readyMessage: 'Your PDF is ready', saveLabel: 'Save PDF', previewLabel: 'Preview PDF', allowSplit: false, previewFn: openAssembledPreview,
     });
   } catch (error) {
     if (error.message === '__cancelled__') { cancelled = true; return; }

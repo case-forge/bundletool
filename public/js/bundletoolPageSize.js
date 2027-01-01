@@ -62,3 +62,19 @@ export function pageWidth(key) {
 export function jsPdfFormat(key) {
   return pageSize(key).mm;
 }
+
+/**
+ * The page-size key a finished bundle was built with: the one it records, or, for a file that records none, the
+ * size its first page matches either way up. A4 when neither says.
+ *
+ * @param {Object|null} payload - the bundle's embedded index
+ * @param {import('./bundletoolPdfLib.js').PDFDocument} doc
+ */
+export function pageSizeKeyOf(payload, doc) {
+  const recorded = payload?.config?.pageOptions?.pageSize;
+  if (PAGE_SIZES[recorded]) return recorded;
+  const { width, height } = doc.getPage(0).getSize();
+  const near = (a, b) => Math.abs(a - b) < 3;
+  const match = Object.entries(PAGE_SIZES).find(([, { points: [w, h] }]) => (near(width, w) && near(height, h)) || (near(width, h) && near(height, w)));
+  return match?.[0] ?? DEFAULT_PAGE_SIZE;
+}

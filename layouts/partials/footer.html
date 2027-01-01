@@ -24,6 +24,9 @@
 		<p class="bt-footer-links flex flex-wrap items-center justify-center gap-x-4 pb-4 text-center bt-ink-soft">
 			<span>Based on <a href="https://buntool.co.uk" target="_blank" rel="noopener noreferrer" class="text-inherit no-underline hover:underline transition">BunTool</a> by Tris Sherliker</span>
 			<a href="{{ "bundletool/guide/" | relURL }}" class="text-inherit no-underline hover:underline transition">Guide</a>
+			{{- with site.Params.aboutUrl }}
+			<a href="{{ . }}" target="_blank" rel="noopener noreferrer" class="text-inherit no-underline hover:underline transition">About</a>
+			{{- end }}
 			<a href="https://caseforge.uk/" target="_blank" rel="noopener noreferrer" class="text-inherit no-underline hover:underline transition">More tools at caseforge.uk</a>
 			<a href="{{ site.Params.contactUrl }}" target="_blank" rel="noopener noreferrer" class="text-inherit no-underline hover:underline transition">Contact</a>
 			<a href="{{ site.Params.privacyUrl }}" target="_blank" rel="noopener noreferrer" class="text-inherit no-underline hover:underline transition">Privacy</a>

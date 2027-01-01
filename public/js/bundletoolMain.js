@@ -15,6 +15,7 @@ import {
   makeDummyTocPages,
   indexLeftOut,
   setPhysicalStartPages,
+  frontPadding,
   } from './bundletoolToc.js';
 import {
   addPageNumberingViaWorker,
@@ -51,33 +52,6 @@ export async function processTheBundle(filesMap, indexData, config, onProgress, 
 
     let payloadPdf = new Uint8Array();
 
-  // The index layout used by makeTocPages. These are fixed defaults, kept in
-  // one object so they can become settings.
-  const tocOptions = {
-    font: {
-      family: 'helvetica',
-      sizeTitle: 18,
-      sizeProject: 14,
-      sizeTable: 11
-    },
-    color: {
-      headerFill: [200, 200, 200],
-      //  headerText: 150,
-      //  text: 250
-    },
-    table: {
-      showBorders: true,
-      cellPadding: 2,
-      lineHeight: 1.3
-    },
-    margins: {
-      top: 25,
-      right: 22,
-      bottom: 25,
-      left: 22
-    }
-  };
-
   console.log('[0/13] Validating files and indexData structure...');
   console.log(`Processing bundle: ${indexData.totalFileCount} files across ${indexData.sections.length} section(s), ${indexData.totalPageCount} total pages`);
 
@@ -95,7 +69,7 @@ export async function processTheBundle(filesMap, indexData, config, onProgress, 
     throw error;
   }
   console.log('[0/13]...done')
-  onProgress?.('Validating files and index data…');
+  onProgress?.('Checking your files…');
 
   console.log('[1/13] Validating configuration...');
   if (!config) {
@@ -151,7 +125,7 @@ export async function processTheBundle(filesMap, indexData, config, onProgress, 
       throw error;
   }
   console.log('[1/13]...done')
-  onProgress?.('Validating configuration…');
+  onProgress?.('Checking settings…');
 
   console.log('[2/13] Validating configuration options...');
   try { //validate options with method from bundletoolConfig
@@ -174,7 +148,7 @@ export async function processTheBundle(filesMap, indexData, config, onProgress, 
     }
   } else if (coverSource === 'generated') {
     console.log('[3/13] Generating cover page...');
-    onProgress?.('Generating cover page…');
+    onProgress?.('Making the coversheet…');
     try {
       coverPdf = await makeCoverPdf(flattenCoverConfig(config));
       console.log('[3/13]...done');
@@ -183,7 +157,7 @@ export async function processTheBundle(filesMap, indexData, config, onProgress, 
       throw error;
     }
   }
-  onProgress?.('Creating index entries…');
+  onProgress?.('Listing the documents…');
 
   console.log('[4/13] Creating TOC entries...');
   let tocEntries;
@@ -194,18 +168,21 @@ export async function processTheBundle(filesMap, indexData, config, onProgress, 
     console.error(`[ERROR] Failed to create TOC entries: `, error.message);
     throw error;
   }
-  onProgress?.('Generating index pages…');
+  onProgress?.('Building the index…');
 
+  // The index's pages, with the blank print mode may add after them.
   let expectedLengthOfToc = 0;
   let tocPdf = null, tocTableRowCoordinates = [];
   if (noIndex) {
     // No index is drawn or counted: the documents start straight after the cover, if any.
     console.log('[5-6/13] Index left out (pageOptions.leaveOutIndex)');
-    setPhysicalStartPages(tocEntries, 0);
+    expectedLengthOfToc = frontPadding(config, 0);
+    setPhysicalStartPages(tocEntries, expectedLengthOfToc);
   } else {
     console.log('[5/13] Generating dummy TOC pages...');
     try {
-      expectedLengthOfToc = await makeDummyTocPages(tocEntries, tocOptions, config);
+      expectedLengthOfToc = await makeDummyTocPages(tocEntries, config);
+      expectedLengthOfToc += frontPadding(config, expectedLengthOfToc);
       console.log(`[5/13]...done - dummy TOC PDF length: ${expectedLengthOfToc} pages`)
     } catch (error) {
       console.error(`[ERROR] Failed to generate dummy TOC pages: `, error.message);
@@ -214,7 +191,7 @@ export async function processTheBundle(filesMap, indexData, config, onProgress, 
 
     console.log('[6/13] Generating TOC pages...');
     try {
-      [tocPdf, tocTableRowCoordinates] = await makeTocPages(tocEntries, tocOptions, config, expectedLengthOfToc);
+      [tocPdf, tocTableRowCoordinates] = await makeTocPages(tocEntries, config, expectedLengthOfToc);
       console.log(`[6/13]...done - TOC PDF size: ${tocPdf?.length || 0} bytes`)
     } catch (error) {
       console.error(`[ERROR] Failed to generate TOC pages: `, error.message);
@@ -229,12 +206,12 @@ export async function processTheBundle(filesMap, indexData, config, onProgress, 
       justIndexPdf = await mergeTwoPdfs(coverPdf, justIndexPdf);
       console.log(`...prepended ${coverSource} cover - PDF size: ${justIndexPdf?.length || 0} bytes`);
     }
-    onProgress?.('Adding page numbering…');
+    onProgress?.('Adding page numbers…');
     justIndexPdf = await addPageNumberingViaWorker(justIndexPdf, config, tocEntries, footerLinkPageIndex);
     console.log(`...added page numbering - TOC PDF size: ${justIndexPdf?.length || 0} bytes`);
     return justIndexPdf;
   }
-  onProgress?.('Merging documents…');
+  onProgress?.('Joining the documents…');
 
 // PDF HANDLING: one worker, one pass.
 //

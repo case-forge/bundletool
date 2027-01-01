@@ -15,17 +15,17 @@
 		<meta name="robots" content="index, follow" />
 		{{ $desc := .Params.description | default "Create professional court bundles with on-device PDF processing" }}
 		<meta name="description" content="{{ block "description" . }}{{ .Params.description | default "Create professional court bundles with on-device PDF processing" }}{{ end }}" />
-		<title>{{ block "title" . }}{{ .Title }}{{ end }}</title>
+		<title>{{ block "title" . }}{{ .Title }} - CaseForge{{ end }}</title>
 		<link rel="canonical" href="{{ .Permalink }}">
 		<meta property="og:type" content="website">
 		<meta property="og:url" content="{{ .Permalink }}">
 		<meta property="og:title" content="{{ .Title }}">
 		<meta property="og:description" content="{{ $desc }}">
-		<meta property="og:image" content="{{ "bundletool/images/pwa-512.png" | absURL }}">
+		<meta property="og:image" content="{{ "bundletool/images/caseforge-og.png" | absURL }}">
 		<meta name="twitter:card" content="summary">
 		<meta name="twitter:title" content="{{ .Title }}">
 		<meta name="twitter:description" content="{{ $desc }}">
-		<meta name="twitter:image" content="{{ "bundletool/images/pwa-512.png" | absURL }}">
+		<meta name="twitter:image" content="{{ "bundletool/images/caseforge-og.png" | absURL }}">
 		{{- /* The shared header bar, menu, drawer and bug-report styles and scripts, bundled and
 		     fingerprinted the way the site's other pages bundle theirs, rather than loaded
 		     individually with no-cache. They come before BundleTool's own sheet so a rule there

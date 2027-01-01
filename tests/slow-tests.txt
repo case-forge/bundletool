@@ -5,3 +5,4 @@ cliOcr.test.mjs
 footer.test.mjs
 ocrReorient.test.mjs
 splitOwn.test.mjs
+redact.test.mjs

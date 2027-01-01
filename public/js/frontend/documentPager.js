@@ -175,7 +175,7 @@ export class PageView {
       const rotation = this.rotation();
       const natural = this.page.getViewport({ scale: 1, rotation });
       const room = stage.getBoundingClientRect();
-      const fit = Math.min((room.width - 24) / natural.width, (room.height - 24) / natural.height);
+      const fit = Math.min((room.width - 2 * EDGE) / natural.width, (room.height - 2 * EDGE) / natural.height);
       const scale = Math.max(0.1, fit) * this.zoom;
       let pixelScale = scale * (window.devicePixelRatio || 1);
       const pixels = natural.width * pixelScale * natural.height * pixelScale;
@@ -244,8 +244,7 @@ export class PageView {
   /** The zoom buttons: out is off at Fit, in is off at the largest size. */
   showZoom() {
     if (!this.ids.zoomIn) return;
-    $(this.ids.zoomOut).disabled = this.zoom <= 1.001;
-    $(this.ids.zoomIn).disabled = this.zoom >= MAX_ZOOM - 0.001;
+    setPair($(this.ids.zoomOut), this.zoom <= 1.001, $(this.ids.zoomIn), this.zoom >= MAX_ZOOM - 0.001);
   }
 
   /** After the picture changed size: the same middle (or pinched point) stays in view, or, for a new page, its top. */
@@ -269,8 +268,7 @@ export class PageView {
     input.value = String(this.pageNum);
     input.max = String(this.pageCount);
     $(this.ids.count).textContent = String(this.pageCount);
-    $(this.ids.prev).disabled = this.pageNum <= 1;
-    $(this.ids.next).disabled = this.pageNum >= this.pageCount;
+    setPair($(this.ids.prev), this.pageNum <= 1, $(this.ids.next), this.pageNum >= this.pageCount);
     $(this.ids.canvas).setAttribute('aria-label', `Page ${this.pageNum} of ${this.pageCount}`);
     this.hooks.onPager?.();
   }
@@ -295,6 +293,20 @@ export class PageView {
     if (/^\d+$/.test(raw)) this.goTo(Number(raw));
     else this.showPager();
   }
+}
+
+/** The space left round a fitted page, in CSS pixels: enough for its shadow. */
+const EDGE = 6;
+
+/**
+ * Turns a pair of buttons on or off. One that goes off while it has focus hands it to the other: a disabled button takes no
+ * keys, so the arrow and zoom keys would stop working until something in the window was pressed again.
+ */
+function setPair(a, aOff, b, bOff) {
+  const had = [a, b].find((el) => el === document.activeElement);
+  a.disabled = aOff;
+  b.disabled = bOff;
+  if (had?.disabled) [a, b].find((el) => !el.disabled)?.focus({ preventScroll: true });
 }
 
 /**
@@ -406,5 +418,13 @@ export function wirePager(ids, current, { modalId, paused = () => false }) {
     if (e.key === 'ArrowLeft') { e.preventDefault(); v.goTo(v.pageNum - 1); }
     if (e.key === 'ArrowRight') { e.preventDefault(); v.goTo(v.pageNum + 1); }
   });
+  // Drawn again to fit when the window changes size, and when a panel or a message under the page takes room from it.
   window.addEventListener('resize', () => showing()?.draw());
+  if (typeof ResizeObserver === 'undefined') return;
+  let height = 0;
+  new ResizeObserver(([entry]) => {
+    const now = Math.round(entry.contentRect.height);
+    if (now && height && now !== height) showing()?.draw();
+    height = now;
+  }).observe($(ids.stage));
 }

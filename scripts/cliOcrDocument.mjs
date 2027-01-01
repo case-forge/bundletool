@@ -108,7 +108,7 @@ import { needsOcr, replaceOcrLayer, OCR_RASTER_DPI, OCR_MAX_IMAGE_PIXELS, OCR_MI
 import { readUpright, displayTurn, straightenRgba, turnRgba } from '../public/js/bundletoolDeskew.js';
 import { visibleText, withoutPrintedText } from '../public/js/bundletoolOcrPrinted.js';
 import { reorientPage, reorientSettings, reorientRecord, recordReorient } from '../public/js/bundletoolOcrReorient.js';
-import { loadOcrRuntime, ocrSession } from './cliOcrEngine.mjs';
+import { loadOcrRuntime, ocrSession, STANDARD_FONTS } from './cliOcrEngine.mjs';
 
 const POINTS_PER_INCH = 72;
 
@@ -397,7 +397,7 @@ async function recognisePages(pdfjsLib, bytes, { force, onPage, loadRuntime }, o
   let realCreateCanvas = null;
   const canvasFactory = makeCanvasFactory(() => realCreateCanvas);
 
-  open.pdfjsTask = pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false, enableXfa: false, canvasFactory, maxImageSize: OCR_MAX_IMAGE_PIXELS, verbosity: 1 });
+  open.pdfjsTask = pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false, enableXfa: false, canvasFactory, standardFontDataUrl: STANDARD_FONTS, maxImageSize: OCR_MAX_IMAGE_PIXELS, verbosity: 1 });
   const pdfjsDoc = await open.pdfjsTask.promise;
   const targets = [];
   for (let i = 1; i <= pdfjsDoc.numPages; i++) {

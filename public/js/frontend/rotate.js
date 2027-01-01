@@ -16,7 +16,7 @@
  * On a page Straighten tilted scanned pages turned level, the note says by how much and "Put back as scanned" undoes it
  * for that page alone, exactly (putBackAsScanned in bundletoolOcrReorient.js), and later readings leave it as scanned.
  *
- * A turn applies to the page shown or to the whole document ("Turn page" or "Turn all pages"). A confirmed turn is
+ * A turn applies to the page shown, or to the whole document while the button there says "Turn all pages". A confirmed turn is
  * baked into the stored file (rotatePdfBytes in bundletoolPages.js adds it to each turned page's own
  * rotation), so the build, the page numbers, the Download button and the autosave all see one ordinary file. Redo OCR
  * is ocrForce.js, reporting its progress here. A turn still waiting to be confirmed is written first, so the text is
@@ -32,7 +32,15 @@
  * whole documents, never page editing. Split is done at once (Merge puts it back); Merge asks first, as Remove page does,
  * because the document below leaves the bundle with its title and date.
  *
- * While Redo OCR reads, its button becomes Stop: pressing it stops the reading and leaves the document as it was.
+ * "Redact" blacks out words for good (redact.js, bundletoolRedact.js): its panel takes the place of the buttons, and closing
+ * the window with places marked and not yet blacked out asks first, once.
+ *
+ * "Mark" marks the page with a highlighter or a pen (markup.js, bundletoolMarkup.js). Their marks are written by Save, or when the
+ * window closes, as a turn is.
+ *
+ * "Turn" puts the turn buttons in the row; Done takes them away again, and the turn waits as before.
+ *
+ * All of these are in one list, opened by Tools. While Redo OCR reads, Tools becomes Stop: pressing it stops the reading and leaves the document as it was.
  *
  * Loaded on first use (fileRows.js imports it lazily), so the page carries neither this nor pdf.js until somebody
  * opens a document.
@@ -127,7 +135,7 @@ function turnBy(delta) {
 }
 
 /**
- * "This page" or "Whole document": the turn the page in view shows goes to that page alone, or to every page, and
+ * "Turn one page" or "Turn all pages": the turn the page in view shows goes to that page alone, or to every page, and
  * the turn buttons turn the same from then on.
  */
 function setScope(scope) {
@@ -135,11 +143,23 @@ function setScope(scope) {
   if (!s || s.scope === scope) return;
   const shown = pendingTurn(s, s.view.pageNum);
   s.scope = scope;
+  showScope(s);
   s.pageTurns.clear();
   s.turn = scope === 'document' ? shown : 0;
   if (scope === 'page' && shown) s.pageTurns.set(s.view.pageNum, shown);
   showTurn(s);
   s.view.draw();
+}
+
+/** Turn, from the Tools list: its buttons take the place of Tools until Done. What was turned still waits to be written. */
+function showTurning(on) {
+  $('rotate-modal').classList.toggle('bt-rotate-turning', on);
+  for (const id of ['turn-panel', 'turn-actions']) $(id).classList.toggle('hidden', !on);
+}
+
+/** The button that says what the turn buttons turn. */
+function showScope(s) {
+  $('rotate-scope-label').textContent = s.scope === 'page' ? 'Turn one page' : 'Turn all pages';
 }
 
 /** The note beside Redo OCR and the spoken status follow the turn waiting to be written. */
@@ -169,7 +189,10 @@ function makeView(s, bytes, pageCount) {
     turn: (pageNum) => pendingTurn(s, pageNum),
     onPager: () => { if (session === s) afterPager(s); },
     onClear: () => { if (session === s) setPageNote(''); },
-    onDrawn: ({ token, canvas, rotation }) => showPageNotes(s, token, canvas, rotation),
+    onDrawn: ({ token, canvas, rotation }) => {
+      if (s.redact || s.marker) (s.redact ?? s.marker).drawn(canvas);
+      else showPageNotes(s, token, canvas, rotation);
+    },
     onZoom: (percent) => { if (session === s) $('rotate-status').textContent = percent === 100 ? 'Zoom: fit to window' : `Zoom ${percent} percent`; },
   });
 }
@@ -177,6 +200,7 @@ function makeView(s, bytes, pageCount) {
 /** What follows "Page n of N" in this window: the remove question closes, and Remove and Put back follow the page. */
 function afterPager(s) {
   hideRemoveQuestion();
+  if (!s.busy && s.saidOn !== s.view.pageNum) say(s, '');
   showRemove(s);
   showPutBack(s);
 }
@@ -238,12 +262,15 @@ async function showPageNotes(s, token, canvas, rotation) {
 /** While Redo OCR or another write runs, the buttons that would start another are off. */
 function setBusy(s, busy) {
   s.busy = busy;
-  for (const id of ['rotate-left', 'rotate-right']) $(id).disabled = busy;
-  // While Redo OCR reads, its button is Stop, and is the one thing that stays on.
-  $('rotate-ocr').disabled = busy && !s.reading;
+  for (const id of ['rotate-turn', 'rotate-left', 'rotate-right', 'rotate-scope', 'turn-done']) $(id).disabled = busy;
+  $('rotate-ocr').disabled = busy;
   showRemove(s);
   showTurn(s);
   showPutBack(s);
+  for (const id of ['rotate-redact', 'rotate-draw']) $(id).disabled = busy;
+  $('rotate-tools').disabled = busy && !s.reading;
+  s.redact?.showButtons(busy);
+  s.marker?.showButtons(busy);
 }
 
 /**
@@ -277,19 +304,20 @@ async function reloadFromStore(s) {
   s.view.replace(bytes, state.frontendInputData[s.filename]?.pageCount || s.view.pageCount);
 }
 
-/** A plain line in the window saying what has happened, or what is happening. */
+/** What has happened, or is happening, on the status line. It goes when another page is shown (afterPager). */
 function say(s, text) {
-  if (session === s) $('rotate-message').textContent = text;
+  if (session !== s) return;
+  $('rotate-message').textContent = text;
+  s.saidOn = s.view.pageNum;
 }
 
-/** The OCR button is "Redo OCR" at rest and "Stop" while it reads: the same button, with its own icon and name. */
+/** While text is being read, Tools is Stop, with its own icon and name. */
 function showOcrButton(reading) {
-  const button = $('rotate-ocr');
-  button.querySelector('.bt-ocr-icon')?.classList.toggle('hidden', reading);
+  const button = $('rotate-tools');
+  button.querySelector('.bt-tools-icon')?.classList.toggle('hidden', reading);
   button.querySelector('.bt-stop-icon')?.classList.toggle('hidden', !reading);
-  $('rotate-ocr-label').textContent = reading ? 'Stop' : 'OCR';
-  button.setAttribute('aria-label', reading ? 'Stop reading' : 'Redo OCR');
-  button.title = reading ? 'Stop reading this document. It is left as it was' : 'Redo OCR: read every page of this document again and replace its searchable text';
+  $('rotate-tools-label').textContent = reading ? 'Stop' : 'Tools';
+  button.title = reading ? 'Stop reading this document. It is left as it was' : '';
 }
 
 async function runForceOcr() {
@@ -318,7 +346,7 @@ async function runForceOcr() {
     s.stopped = false;
     showOcrButton(true);
     setBusy(s, true);
-    const written = await s.forceOcr(s.filename, $('rotate-ocr'), { onProgress: (text) => say(s, text) });
+    const written = await s.forceOcr(s.filename, $('rotate-tools'), { onProgress: (text) => say(s, text) });
     say(s, written ? 'Text read: it can now be selected and searched.' : s.stopped ? 'Stopped. The document was left as it was.' : '');
     if (written) await reloadFromStore(s);
   } finally {
@@ -388,6 +416,7 @@ function showRemove(s) {
 /** Closes the question and gives the window its own buttons and paging back. */
 function hideRemoveQuestion() {
   $('rotate-remove-confirm').classList.add('hidden');
+  $('rotate-remove-question').textContent = '';
   $('rotate-modal').classList.remove('bt-rotate-asking');
   $('rotate-page-input').disabled = false;
   const view = session?.view;
@@ -402,13 +431,14 @@ function hideRemoveQuestion() {
  * on offer: the turn, OCR, remove, split and merge buttons and the window's own Cancel and Turn document are hidden,
  * and paging is off, so the question cannot drift to another page. `s.asked` is what the yes button does.
  */
-function ask(s, { question, yes, danger, run }) {
+function ask(s, { question, yes, danger, run, keep = 'Keep it' }) {
   const turnFirst = hasPendingTurn(s) ? ' The turn is written into the document first.' : '';
   $('rotate-remove-question').textContent = question + turnFirst;
   const button = $('rotate-remove-yes');
   button.textContent = yes;
   button.classList.toggle('bt-btn--danger', danger);
   button.classList.toggle('bt-btn--primary', !danger);
+  $('rotate-remove-keep').textContent = keep;
   s.asked = run;
   $('rotate-remove-confirm').classList.remove('hidden');
   $('rotate-modal').classList.add('bt-rotate-asking');
@@ -428,7 +458,7 @@ function askMerge() {
   if (!s || s.busy || !below) return;
   const pages = state.frontendInputData[below]?.pageCount;
   const joined = pages ? ` (${pages} ${pages === 1 ? 'page' : 'pages'})` : '';
-  ask(s, { question: `Add "${below}"${joined} onto the end of this document? They become one document, and the one below leaves the bundle.`, yes: 'Merge', danger: false, run: mergeBelow });
+  ask(s, { question: `Add "${below}"${joined} onto the end of this document? They'll become one document, in this row.`, yes: 'Merge', danger: false, run: mergeBelow });
 }
 
 /** The row's page count and its redaction badge, from what the stored file now holds. */
@@ -467,9 +497,9 @@ async function removeShownPage() {
     refreshBundleTotals();
     markDirty({ immediate: true });
     if (session !== s) return;
-    say(s, `Page ${pageNum} removed.`);
     // The page that took its place, or the new last page.
     s.view.pageNum = Math.min(pageNum, facts.pageCount);
+    say(s, `Page ${pageNum} removed.`);
     await reloadFromStore(s);
   } catch (error) {
     showErrorModal({ code: 'BT-VIEW-03', title: 'Could not remove the page', message: `Page ${pageNum} of "${s.filename}" could not be removed.`, error });
@@ -487,8 +517,8 @@ async function splitShownDocument() {
     await writePendingTurn(s);
     const done = await splitDocument(s.filename, pageNum);
     if (!done || session !== s) return;
-    say(s, `Split after page ${pageNum}. The rest is now "${done.newFilename}", just below.`);
     s.view.pageNum = Math.min(pageNum, done.kept);
+    say(s, `Split after page ${pageNum}. The rest is now "${done.newFilename}", just below.`);
     await reloadFromStore(s);
   } catch (error) {
     showErrorModal({ code: 'BT-VIEW-07', title: 'Could not split the document', message: `"${s.filename}" could not be split after page ${pageNum} and was left as it was.`, error });
@@ -515,8 +545,212 @@ async function mergeBelow() {
   }
 }
 
+// ─── Blacking out ───────────────────────────────────────────────────────────────
+
+/** What shows while blacking out is on: its controls either side of the page number, and its count on the status line. */
+const REDACT_PARTS = ['redact-panel', 'redact-actions', 'redact-search', 'redact-count'];
+let redactWired = false;
+
+/** Redact: the panel takes the place of the buttons, and the page is drawn again so marks can go over it. */
+async function startRedact() {
+  const s = session;
+  if (!s || s.busy || s.redact) return;
+  setBusy(s, true);
+  say(s, 'Reading the words…');
+  try {
+    await writePendingTurn(s);
+    const file = state.filesMap.get(s.filename);
+    if (!file) return;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const { Redactor, wireRedactPanel } = await lazyImport(new URL('./redact.js', import.meta.url));
+    if (!redactWired) {
+      wireRedactPanel(() => session?.redact, { onCancel: () => { if (session?.redact && !session.busy) stopRedact(session); }, onApply: askRedact });
+      redactWired = true;
+    }
+    const redact = new Redactor({ view: s.view, bytes, say: (text) => say(s, text) });
+    await redact.read();
+    if (session !== s) { redact.close(); return; }
+    s.redact = redact;
+    say(s, redact.count().total ? 'Another program marked these places but never blacked them out. Check them, then press Black out.' : '');
+    setPageNote('');
+    $('redact-term').value = '';
+    $('rotate-modal').classList.add('bt-rotate-marking');
+    for (const id of REDACT_PARTS) $(id).classList.remove('hidden');
+    s.view.replace(redact.bytes, s.view.pageCount);
+    $('redact-term').focus({ preventScroll: true });
+  } catch (error) {
+    say(s, '');
+    showErrorModal({ code: 'BT-VIEW-09', title: 'Could not read this document', message: `The words in "${s.filename}" could not be read, so nothing can be marked in it.`, error });
+  } finally {
+    if (session === s) setBusy(s, false);
+  }
+}
+
+/** Puts the window's own buttons back. The marks are dropped; the page is drawn again without them. */
+function stopRedact(s, { redraw = true } = {}) {
+  s.redact?.close();
+  s.redact = null;
+  $('rotate-modal').classList.remove('bt-rotate-marking');
+  for (const id of REDACT_PARTS) $(id).classList.add('hidden');
+  if (!redraw) return;
+  say(s, '');
+  s.view.draw();
+  $('rotate-tools').focus({ preventScroll: true });
+}
+
+function askRedact() {
+  const s = session;
+  if (!s?.redact || s.busy) return;
+  const { total, pages } = s.redact.count();
+  if (!total) return;
+  ask(s, {
+    question: `Black out ${total} ${total === 1 ? 'place' : 'places'} on ${pages.length} ${pages.length === 1 ? 'page' : 'pages'}? This cannot be undone here. The file you added from is not changed.`,
+    yes: 'Black out', keep: 'Go back', danger: true, run: blackOut,
+  });
+}
+
+async function blackOut() {
+  const s = session;
+  if (!s?.redact || s.busy) return;
+  hideRemoveQuestion();
+  setBusy(s, true);
+  try {
+    const { bytes, bars } = await s.redact.run();
+    if (!state.filesMap.has(s.filename)) return;
+    storeChangedFile(s.filename, bytes);
+    const { inspectPdf } = await pagesModule();
+    const facts = await inspectPdf(state.filesMap.get(s.filename));
+    const info = state.frontendInputData[s.filename];
+    if (info) {
+      if (facts.redactedPages.length) info.redactedPages = facts.redactedPages;
+      else delete info.redactedPages;
+    }
+    // A page that is now a picture of itself cannot be put back as it was scanned.
+    for (const n of s.redact.count().pages) if (straightenedEntries(s.filename, n).length) recordPutBack(s.filename, n);
+    showRowPages(s.filename, facts);
+    markDirty({ immediate: true });
+    if (session !== s) return;
+    const inTitle = s.redact.termsIn(`${info?.title ?? ''} ${s.filename.replace(/[._-]+/g, ' ')}`).length > 0;
+    stopRedact(s, { redraw: false });
+    say(s, `Blacked out ${bars} ${bars === 1 ? 'place' : 'places'}.${inTitle ? ' The title or file name still has one of the words.' : ''}`);
+    await reloadFromStore(s);
+  } catch (error) {
+    say(s, '');
+    const why = error?.name === 'RedactError' ? error.message : 'Nothing was changed.';
+    showErrorModal({ code: 'BT-VIEW-10', title: 'Could not black out this document', message: `"${s.filename}": ${why}`, error });
+  } finally {
+    if (session === s) setBusy(s, false);
+  }
+}
+
+// ─── Pen and highlighter ────────────────────────────────────────────────────────
+
+const MARKUP_PARTS = ['markup-panel', 'markup-actions', 'markup-count'];
+let markupWired = false;
+
+/** The panel takes the place of the buttons, and the page is drawn again so marks can go over it. */
+async function startMarkup() {
+  const s = session;
+  if (!s || s.busy || s.marker) return;
+  setBusy(s, true);
+  try {
+    await writePendingTurn(s);
+    const file = state.filesMap.get(s.filename);
+    if (!file) return;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const { Marker, wireMarkupPanel } = await lazyImport(new URL('./markup.js', import.meta.url));
+    if (session !== s) return;
+    if (!markupWired) {
+      wireMarkupPanel(() => session?.marker, { onCancel: () => { if (session?.marker && !session.busy) stopMarkup(session); }, onSave: saveMarks });
+      markupWired = true;
+    }
+    s.marker = new Marker({ view: s.view, bytes });
+    say(s, '');
+    setPageNote('');
+    $('rotate-modal').classList.add('bt-rotate-marking');
+    for (const id of MARKUP_PARTS) $(id).classList.remove('hidden');
+    s.marker.changed();
+    s.view.replace(bytes, s.view.pageCount);
+    $('markup-tool').focus({ preventScroll: true });
+  } catch (error) {
+    showErrorModal({ code: 'BT-VIEW-11', title: 'Could not mark up this document', message: `"${s.filename}" could not be opened for drawing on.`, error });
+  } finally {
+    if (session === s) setBusy(s, false);
+  }
+}
+
+/** Puts the window's own buttons back. Marks not saved are dropped. */
+function stopMarkup(s, { redraw = true } = {}) {
+  if (!s.marker) return;
+  s.marker.close();
+  s.marker = null;
+  $('rotate-modal').classList.remove('bt-rotate-marking');
+  for (const id of MARKUP_PARTS) $(id).classList.add('hidden');
+  if (!redraw) return;
+  s.view.draw();
+  $('rotate-tools').focus({ preventScroll: true });
+}
+
+/** Writes the marks into the stored file. True when they were written, or there were none. */
+async function saveMarks() {
+  const s = session;
+  if (!s?.marker || s.busy) return false;
+  const { total, pages } = s.marker.count();
+  if (!total) return true;
+  setBusy(s, true);
+  try {
+    const bytes = await s.marker.run();
+    if (!state.filesMap.has(s.filename)) return true;
+    storeChangedFile(s.filename, bytes);
+    // A page drawn on cannot be put back as it was scanned: the marks would be left out of place.
+    for (const n of pages) if (straightenedEntries(s.filename, n).length) recordPutBack(s.filename, n);
+    if (session !== s) return true;
+    stopMarkup(s, { redraw: false });
+    say(s, `${total} ${total === 1 ? 'mark' : 'marks'} saved on the page.`);
+    await reloadFromStore(s);
+    $('rotate-tools').focus({ preventScroll: true });
+    return true;
+  } catch (error) {
+    showErrorModal({ code: 'BT-VIEW-12', title: 'Could not save the marks', message: `"${s.filename}" was left as it was.`, error });
+    return false;
+  } finally {
+    if (session === s) setBusy(s, false);
+  }
+}
+
+// ─── The Tools list ─────────────────────────────────────────────────────────────
+
+function showTools(open) {
+  $('rotate-tools-list').classList.toggle('hidden', !open);
+  $('rotate-tools').setAttribute('aria-expanded', String(open));
+}
+const toolsOpen = () => !$('rotate-tools-list').classList.contains('hidden');
+
+function wireTools() {
+  const [button, list] = [$('rotate-tools'), $('rotate-tools-list')];
+  button.addEventListener('click', () => { if (session?.reading) runForceOcr(); else showTools(!toolsOpen()); });
+  // A choice closes the list before the tool starts.
+  list.addEventListener('click', (e) => { if (e.target.closest('button')) showTools(false); }, true);
+  $('rotate-modal').addEventListener('pointerdown', (e) => { if (toolsOpen() && !e.target.closest('.bt-tools')) showTools(false); });
+  $('rotate-modal').addEventListener('focusin', (e) => { if (toolsOpen() && !e.target.closest('.bt-tools')) showTools(false); });
+  $('rotate-modal').addEventListener('keydown', (e) => {
+    if (!toolsOpen()) return;
+    const items = [...list.querySelectorAll('button')].filter((b) => !b.disabled);
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (step) {
+      const at = items.indexOf(document.activeElement);
+      items[at === -1 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length]?.focus();
+    } else if (e.key === 'Escape') { showTools(false); button.focus({ preventScroll: true }); } else return;
+    e.preventDefault();
+    e.stopPropagation();   // Escape closes the list, not the window
+  });
+}
+
 function close() {
   const s = session;
+  if (s) { stopRedact(s, { redraw: false }); stopMarkup(s, { redraw: false }); }
+  showTools(false);
+  showTurning(false);
   session = null;
   // Frees what pdf.js holds and drops the drawn bitmap.
   s?.view.release();
@@ -532,6 +766,14 @@ function close() {
  */
 function finish() {
   const s = session;
+  if (s?.redact && !s.busy && !s.redact.warned && s.redact.count().total) {
+    // Marks look like redactions, so closing on them asks once. Closing again leaves the document as it was.
+    askRedact();
+    s.redact.warned = true;
+    $('rotate-remove-question').textContent = 'The places you marked have not been blacked out yet. Black them out now? Close again to leave the document as it was.';
+    return;
+  }
+  if (s?.marker && !s.busy && s.marker.count().total) { saveMarks().then((done) => { if (done && session === s) close(); }); return; }
   if (s && !s.busy && hasPendingTurn(s)) apply();
   else close();
 }
@@ -571,19 +813,26 @@ function wire() {
     modalId: 'rotate-modal',
     paused: () => $('rotate-modal').classList.contains('bt-rotate-asking'),
   });
+  $('rotate-turn').addEventListener('click', () => {
+    if (!session || session.busy) return;
+    showTurning(true);
+    $('rotate-right').focus({ preventScroll: true });
+  });
+  $('turn-done').addEventListener('click', () => { showTurning(false); $('rotate-tools').focus({ preventScroll: true }); });
   $('rotate-left').addEventListener('click', () => turnBy(-90));
   $('rotate-right').addEventListener('click', () => turnBy(90));
-  for (const id of ['rotate-scope-page', 'rotate-scope-document']) {
-    $(id).addEventListener('change', (e) => { if (e.target.checked) setScope(e.target.value); });
-  }
+  $('rotate-scope').addEventListener('click', () => { if (session && !session.busy) setScope(session.scope === 'page' ? 'document' : 'page'); });
 
   $('rotate-close').addEventListener('click', finish);
   $('rotate-ocr').addEventListener('click', runForceOcr);
   $('rotate-remove').addEventListener('click', askRemove);
-  $('rotate-remove-keep').addEventListener('click', () => { hideRemoveQuestion(); $('rotate-remove').focus({ preventScroll: true }); });
+  $('rotate-remove-keep').addEventListener('click', () => { hideRemoveQuestion(); $('rotate-tools').focus({ preventScroll: true }); });
   $('rotate-split').addEventListener('click', splitShownDocument);
   $('rotate-merge').addEventListener('click', askMerge);
   $('rotate-remove-yes').addEventListener('click', () => { const run = session?.asked; if (run) run(); });
+  $('rotate-redact').addEventListener('click', startRedact);
+  $('rotate-draw').addEventListener('click', startMarkup);
+  wireTools();
   $('rotate-putback')?.addEventListener('click', putBackShownPage);
 }
 
@@ -614,7 +863,8 @@ export async function openDocumentWindow(filename, opener, { forceOcr = runOcrFo
   s.view = makeView(s, bytes, pageCount);
   session = s;
   $('rotate-file').textContent = filename;
-  $('rotate-scope-page').checked = true;
+  $('rotate-modal-title').title = filename;   // cut short when it is long
+  showScope(s);
   $('rotate-message').textContent = '';
   showOcrButton(false);   // a window closed while reading left it saying Stop
   setBusy(s, false);
@@ -623,6 +873,6 @@ export async function openDocumentWindow(filename, opener, { forceOcr = runOcrFo
   $('rotate-preview').classList.add('hidden');
   $('rotate-no-preview').classList.add('hidden');
   $('rotate-modal').classList.remove('hidden');
-  $('rotate-right').focus({ preventScroll: true });
+  $('rotate-tools').focus({ preventScroll: true });
   s.view.draw();
 }

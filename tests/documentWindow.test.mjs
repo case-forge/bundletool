@@ -11,12 +11,9 @@ import { fakeEvent } from './fakeDom.mjs';
 import { makePdf } from './fixtures.mjs';
 import { doc, modal, outside, log, state, openDocumentWindow, $, tick, until, anglesOf, shownPage, key, open } from './documentWindowHarness.mjs';
 
-/** The window opens turning one page at a time; this is the choice of "Turn all pages". */
+/** The window opens turning one page at a time; this makes it every page. */
 function chooseAllPages() {
-  const radio = $('rotate-scope-document');
-  $('rotate-scope-page').checked = false;
-  radio.checked = true;
-  radio.dispatchEvent({ type: 'change', target: radio, preventDefault() {}, stopPropagation() {} });
+  if ($('rotate-scope-label').textContent !== 'Turn all pages') $('rotate-scope').click();
 }
 
 test('the window opens on page 1 of N, from the eye, and pages by button with the ends held', async () => {
@@ -164,19 +161,19 @@ test('Redo OCR runs from the window: progress shown, buttons off while it runs, 
   $('rotate-ocr').click();
   await until(() => calls.length === 1, 'Redo OCR to start');
   assert.equal(calls[0].filename, name);
-  assert.equal(calls[0].opener, $('rotate-ocr'), 'focus comes back to the window\'s own button');
+  assert.equal(calls[0].opener, $('rotate-tools'), 'focus comes back to the window\'s own button');
   assert.equal($('rotate-message').textContent, 'Reading text… page 1 of 2');
-  for (const id of ['rotate-left', 'rotate-right', 'rotate-remove', 'rotate-split', 'rotate-merge']) assert.equal($(id).disabled, true, `${id} is off while it runs`);
-  assert.equal($('rotate-ocr').disabled, false, 'the OCR button stays on, as Stop');
-  assert.equal($('rotate-ocr-label').textContent, 'Stop');
+  for (const id of ['rotate-left', 'rotate-right', 'rotate-remove', 'rotate-split', 'rotate-merge', 'rotate-ocr', 'rotate-redact', 'rotate-draw']) assert.equal($(id).disabled, true, `${id} is off while it runs`);
+  assert.equal($('rotate-tools').disabled, false, 'the Tools button stays on, as Stop');
+  assert.equal($('rotate-tools-label').textContent, 'Stop');
   release();
-  await until(() => $('rotate-ocr-label').textContent === 'OCR', 'Redo OCR to finish');
+  await until(() => $('rotate-tools-label').textContent === 'Tools', 'Redo OCR to finish');
   assert.equal($('rotate-message').textContent, 'Text read: it can now be selected and searched.');
   assert.equal($('rotate-left').disabled, false);
   $('rotate-close').click();
 });
 
-test('while Redo OCR reads, its button is Stop: pressing it stops the reading and leaves the document as it was', async () => {
+test('while Redo OCR reads, Tools is Stop: pressing it stops the reading and leaves the document as it was', async () => {
   const { trackReading, finishReading } = await import('../public/js/frontend/ocrReading.js');
   const controller = new AbortController();
   const fakeForceOcr = async (filename) => {
@@ -186,17 +183,16 @@ test('while Redo OCR reads, its button is Stop: pressing it stops the reading an
     return false;
   };
   const { name, file } = await open('stop.pdf', 2, { forceOcr: fakeForceOcr });
-  assert.equal($('rotate-ocr-label').textContent, 'OCR');
+  assert.equal($('rotate-tools-label').textContent, 'Tools');
   $('rotate-ocr').click();
-  await until(() => $('rotate-ocr-label').textContent === 'Stop', 'the button to say Stop');
-  assert.equal($('rotate-ocr').getAttribute('aria-label'), 'Stop reading');
-  $('rotate-ocr').click();
-  await until(() => $('rotate-ocr-label').textContent === 'OCR', 'the reading to stop');
+  await until(() => $('rotate-tools-label').textContent === 'Stop', 'the button to say Stop');
+  $('rotate-tools').click();
+  assert.equal($('rotate-tools-list').classList.contains('hidden'), true, 'as Stop it does not open the list');
+  await until(() => $('rotate-tools-label').textContent === 'Tools', 'the reading to stop');
   assert.equal(controller.signal.aborted, true, 'the reading was told to stop');
   assert.equal($('rotate-message').textContent, 'Stopped. The document was left as it was.');
   assert.equal(state.filesMap.get(name), file);
   assert.equal($('rotate-remove').disabled, false, 'the other buttons are back');
-  assert.equal($('rotate-ocr').getAttribute('aria-label'), 'Redo OCR');
   $('rotate-close').click();
 });
 
@@ -209,7 +205,7 @@ test('a turn waiting to be confirmed is written before Redo OCR reads the docume
   $('rotate-ocr').click();
   await until(() => seen.length === 1, 'Redo OCR to start');
   assert.deepEqual(seen[0], [90, 90], 'Redo OCR reads the turned pages');
-  await until(() => $('rotate-ocr-label').textContent === 'OCR', 'Redo OCR to finish');
+  await until(() => $('rotate-tools-label').textContent === 'Tools', 'Redo OCR to finish');
   assert.equal($('rotate-ocr-note').classList.contains('hidden'), true, 'the turn is written, so nothing waits');
   $('rotate-close').click();
   assert.deepEqual(await anglesOf(state.filesMap.get(name)), [90, 90], 'closing afterwards does not undo what Redo OCR wrote');

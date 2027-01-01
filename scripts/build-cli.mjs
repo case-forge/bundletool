@@ -104,7 +104,7 @@ async function readInside(docsDir, docsReal, name, what) {
 }
 
 async function build(ctx, argv) {
-  const args = parseArgs(argv, { flags: ['--json', '--help', '--version', '--config-keys', '--schema', '--force', '--unpack', ...JUST_ASSEMBLE.map((j) => j.flag)], short: { h: '--help', V: '--version', f: '--force' } });
+  const args = parseArgs(argv, { flags: ['--json', '--help', '--version', '--config-keys', '--schema', '--force', '--unpack', '--redact', '--markers', ...JUST_ASSEMBLE.map((j) => j.flag)], options: ['--pages', '--terms-file'], lists: ['--term', '--region'], short: { h: '--help', V: '--version', f: '--force' } });
   if (args.flags.version) return { body: { version: VERSION, schemaVersion: SCHEMA_VERSION }, text: VERSION };
   const help = await helpResult(args, buildHelpDoc);
   if (help) return help;
@@ -129,6 +129,8 @@ async function build(ctx, argv) {
     if (result.blankPagesRemoved) ctx.warn('blank_pages_removed', `Removed the "intentionally left blank" page from ${result.blankPagesRemoved} document(s); print mode is still on in the manifest, so a rebuild adds them again.`);
     return { body: { schemaVersion: SCHEMA_VERSION, unpacked: result.out, documents: result.documents, coverSource: result.coverSource, printable: result.printable, bundleVersion: result.version } };
   }
+  if (args.flags.redact) return redact(ctx, args);
+  if (args.options.term.length || args.options.region.length || args.options.pages || args.options['terms-file'] || args.flags.markers) throw new CliError('usage_bad_option', '--term, --terms-file, --region, --pages and --markers go with --redact. Run with --help.', { exit: EXIT.USAGE });
   if (args.positionals.length < 3) throw new CliError('usage_missing_arguments', 'Needs <manifest.json> <docs-dir> <output.pdf>. Run with --help.', { exit: EXIT.USAGE });
   if (args.positionals.length > 3) throw new CliError('usage_too_many_arguments', 'Takes exactly three arguments: <manifest.json> <docs-dir> <output.pdf>.', { exit: EXIT.USAGE });
   const [manifestArg, docsDirArg, outputArg] = args.positionals;
@@ -394,22 +396,18 @@ async function build(ctx, argv) {
   }
 
   // ── Build: anything that fails from here is the engine's, not the caller's ──
-  let bundleBytes; let expectedTocLength;
+  let bundleBytes; let expectedTocLength; let paddedTocLength; let tocEntries;
   try {
-    const tocOptions = {
-      font: { family: 'helvetica', sizeTitle: 18, sizeProject: 14, sizeTable: 11 },
-      color: { headerFill: [200, 200, 200] },
-      table: { showBorders: true, cellPadding: 2, lineHeight: 1.3 },
-      margins: { top: 25, right: 22, bottom: 25, left: 22 },
-    };
-    const tocEntries = await toc.createTocEntries(indexData, config);
+    tocEntries = await toc.createTocEntries(indexData, config);
     let tocPdf = null; let tocTableRowCoordinates = [];
     if (noIndex) {
       expectedTocLength = 0;
-      toc.setPhysicalStartPages(tocEntries, 0);
+      paddedTocLength = toc.frontPadding(config, 0);
+      toc.setPhysicalStartPages(tocEntries, paddedTocLength);
     } else {
-      expectedTocLength = await toc.makeDummyTocPages(tocEntries, tocOptions, config);
-      [tocPdf, tocTableRowCoordinates] = await toc.makeTocPages(tocEntries, tocOptions, config, expectedTocLength);
+      expectedTocLength = await toc.makeDummyTocPages(tocEntries, config);
+      paddedTocLength = expectedTocLength + toc.frontPadding(config, expectedTocLength);
+      [tocPdf, tocTableRowCoordinates] = await toc.makeTocPages(tocEntries, config, paddedTocLength);
     }
 
     const fileEntries = [];
@@ -429,7 +427,7 @@ async function build(ctx, argv) {
       pageSize: config.getOption('pageOptions.pageSize'),
       footerConfig: pages.flattenFooterConfig(config),
       pageLabels: pages.buildPageLabels(tocEntries, config.getOption('pageNumbering.pageNumberPerSection')),
-      frontMatterCount: (coverSource !== 'none' ? 1 : 0) + expectedTocLength,
+      frontMatterCount: (coverSource !== 'none' ? 1 : 0) + paddedTocLength,
       footerLinkPageIndex,
       metaConfig: meta.flattenConfig(config),
       tocTableRowCoordinates,
@@ -444,7 +442,8 @@ async function build(ctx, argv) {
   }
   ctx.log(`wrote ${outputArg} (${bundleBytes.length} bytes)`);
 
-  const totalPages = (coverSource !== 'none' ? 1 : 0) + expectedTocLength + indexData.totalPageCount;
+  const blanks = tocEntries.flatMap((s) => s.entries).filter((e) => e.blankPageAfter).length;
+  const totalPages = (coverSource !== 'none' ? 1 : 0) + paddedTocLength + indexData.totalPageCount + blanks;
   // A court rule, not a build problem: never refuses the bundle, only says so, the same as the page's
   // own Review Table note (frontend/limits.js, frontend/bundleTotals.js) so the two never drift apart.
   if (isOverPd27aLimit(totalPages)) ctx.warn('over_pd27a_page_limit', pd27aNote(totalPages));
@@ -465,6 +464,35 @@ async function build(ctx, argv) {
       },
     },
   };
+}
+
+/** `--redact <in.pdf> <out.pdf>`: blacks out words in one PDF (cliRedact.mjs). */
+async function redact(ctx, args) {
+  if (args.positionals.length !== 2) throw new CliError('usage_missing_arguments', '--redact takes exactly <in.pdf> <out.pdf>. Run with --help.', { exit: EXIT.USAGE });
+  const { term: terms, region: regions, pages, 'terms-file': termsFile } = args.options;
+  if (!terms.length && !termsFile && !regions.length && !args.flags.markers) throw new CliError('usage_missing_arguments', '--redact needs at least one --term, --terms-file, --region or --markers.', { exit: EXIT.USAGE });
+  const [inArg, outArg] = args.positionals;
+  let bytes;
+  try { bytes = new Uint8Array(await readFile(resolve(inArg))); } catch (err) { throw new CliError('file_not_found', `${inArg} could not be read (${err.code ?? 'error'}).`); }
+  let listed = [];
+  if (termsFile) {
+    try { listed = (await readFile(resolve(termsFile), 'utf8')).split(/\r?\n/).map((l) => l.trim()).filter(Boolean); } catch (err) { throw new CliError('file_not_found', `The terms file ${termsFile} could not be read (${err.code ?? 'error'}).`); }
+    if (!listed.length) throw new CliError('usage_bad_option', 'The terms file has no words in it.', { exit: EXIT.USAGE });
+  }
+  const outPath = resolve(outArg);
+  if (existsSync(outPath)) {
+    if (await realpath(outPath) === await realpath(resolve(inArg))) throw new CliError('output_overwrites_input', 'The output path is the document itself; choose another name.');
+    if (!args.flags.force) throw new CliError('output_exists', `${outArg} already exists. Choose another name or pass --force to overwrite it.`);
+  }
+  const { pages: engine } = await loadEngine();
+  const check = await engine.validateAndCountPages(bytes);
+  if (check.error) throw new CliError(check.errorKind === 'encrypted' ? 'encrypted_pdf' : 'invalid_pdf', `${inArg}: ${check.error}`);
+  const { redactFile } = await import('./cliRedact.mjs');
+  const done = await redactFile({ bytes, terms, listed, regions, pages, markers: args.flags.markers === true, log: (m) => ctx.log(m) });
+  try { await writeFile(outPath, done.bytes); } catch (err) { throw new CliError('output_write_failed', `${outArg} could not be written (${err.code ?? 'error'}).`, { exit: EXIT.BUILD }); }
+  ctx.log(`wrote ${outArg}`);
+  if (done.listedNotFound) ctx.warn('redact_listed_not_found', `${done.listedNotFound} of the ${listed.length} terms in the file were found on no page searched. They may not be in this document, or may be written by hand: check the pages.`);
+  return { body: { schemaVersion: SCHEMA_VERSION, output: outPath, bytes: done.bytes.length, bars: done.bars, pagesRedacted: done.pages, foundPerTerm: done.found, listedNotFound: done.listedNotFound, pagesRead: done.ocrPages } };
 }
 
 const argv = process.argv.slice(2);

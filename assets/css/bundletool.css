@@ -506,14 +506,14 @@
   --skin-soft-ink-plain: var(--cf-text);
   --skin-soft-lift: none;
   --skin-seg-ink: var(--cf-text-dim);
-  --skin-seg-on: var(--cf-accent);
+  --skin-seg-on: var(--orange-fill);
   --skin-seg-on-ink: var(--on-fill);
   --skin-wordmark: var(--cf-accent);
   --skin-footer: none;
   --skin-flush: var(--cf-text-dim);
   --skin-icon: var(--color-slate-500);
   --skin-icon-danger: var(--color-red-700);
-  --skin-page-box: var(--fx-paper);
+  --skin-page-box: var(--cf-field);
   --skin-swatch: var(--cf-field);
   --skin-details: var(--cf-field);
 }
@@ -566,12 +566,11 @@
   --ink-warn-dim: var(--color-amber-400);
   --fill-warn-badge: var(--color-amber-950);
   --skin-soft-ink: var(--color-accent-400);
-  --skin-seg-on-ink: #2b1001;
   --skin-icon: var(--color-slate-400);
   --skin-icon-danger: var(--color-red-400);
-  --skin-page-box: var(--box-card);
+  --skin-page-box: var(--cf-field);
 }
-html { font-size:112.5%; scrollbar-gutter: stable; }
+html { font-size:112.5%; padding-left: calc(100vw - 100%); }
 [data-theme=dark] *,[data-theme=dark] :before,[data-theme=dark] :after { --tw-shadow-color:#94a3b829 }
 .btn-group.btn-group-active:hover { background-color:var(--bt-fill-hover);color:var(--on-fill) }
 [data-palette=modern] {
@@ -597,7 +596,7 @@ html { font-size:112.5%; scrollbar-gutter: stable; }
   --color-gray-700:#1e2939;
   --color-gray-800:#1e2939;
   --color-gray-900:#1e2939;
-  --cf-field:#f0ebe3;
+  --cf-field:var(--bg);
   --color-green-400:#8ec5ff;
   --color-green-500:#00598a;
   --color-green-600:#00598a;
@@ -605,7 +604,7 @@ html { font-size:112.5%; scrollbar-gutter: stable; }
 }
 [data-palette=modern][data-theme=dark] { --color-accent-300:#f39a5e;--color-accent-400:#ff8904;--color-accent-500:#ff6900;--color-accent-600:#ff6900;--color-accent-700:#bb4d00;}
 
-[data-palette=modern][data-theme=dark] { --cf-field:#222936;--color-green-400:#f39a5e;--color-green-500:#ff6900;--color-green-600:#bb4d00;--color-green-700:#bb4d00 }
+[data-palette=modern][data-theme=dark] { --cf-field:var(--bg);--color-green-400:#f39a5e;--color-green-500:#ff6900;--color-green-600:#bb4d00;--color-green-700:#bb4d00 }
 
 .caseforge-credit-link { color:var(--cf-accent) }
 
@@ -658,6 +657,8 @@ html { font-size:112.5%; scrollbar-gutter: stable; }
   transition-duration: 0.15s;
   font-size: var(--fs-body);
 }
+/* Modern dark: a button group is the same fill as the text boxes beside it. */
+[data-palette=modern][data-theme=dark] .btn-group { background-color:var(--cf-field) }
 :root .btn-group:hover:not(.btn-group-active) { background-color:var(--cf-accent-bg);color:var(--cf-text) }
 :root .btn-group.btn-group-active { background-color:var(--skin-seg-on);color:var(--skin-seg-on-ink) }
 :root [role=dialog]>div { background-color:var(--cf-card);border-radius:var(--radius);box-shadow:var(--cf-shadow) }
@@ -756,7 +757,6 @@ html { font-size:112.5%; scrollbar-gutter: stable; }
 @keyframes pulse {
   50% { opacity:.5 }
 }
-.theme-btn[data-astro-cid-3ef6ksr2].active { background-color:var(--color-accent-500);color:var(--on-fill) }
 
 html[data-theme=dark] .footer-mark[data-astro-cid-sz7xmlte] { filter:invert(1) }
 
@@ -781,11 +781,6 @@ html[data-theme=dark] .footer-mark[data-astro-cid-sz7xmlte] { filter:invert(1) }
 
 .bt-wordmark[data-astro-cid-j7pv25f6] { font-size:clamp(30px,5.5vw,46px);font-weight:600;letter-spacing:-.025em;line-height:1.08 }
 
-/* === Header component styles === */
-.theme-btn.active {
-	background-color: var(--color-accent-500);
-	color: var(--on-fill);
-}
 /* === Footer component styles === */
 html[data-theme="dark"] .footer-mark {
 	filter: invert(1);
@@ -1429,7 +1424,9 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   border-radius: var(--radius-sm);
   transition: background-color .15s cubic-bezier(.4, 0, .2, 1);
 }
-.bt-btn-neutral:hover { background-color: var(--fill-neutral-hover); }
+/* The same soft tint .bt-btn-flush takes, over the button's own box: in Modern dark that box is the window's own colour, so
+   without it these looked flush and did nothing under the pointer. */
+.bt-btn-neutral:hover:not(:disabled) { background-color: var(--fill-neutral-hover); background-image: linear-gradient(var(--cf-accent-bg), var(--cf-accent-bg)); }
 
 .bt-btn--tall { padding: .625rem 1rem; }
 /* .bt-btn-neutral's own padding is an unlayered shorthand, so an inline
@@ -1772,7 +1769,7 @@ button.field-clear-btn:not(:hover), button.pw-eye:not(:hover) { color: var(--ink
 .bt-picker-list button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* While a dialog is open the page behind it does not scroll, so no second scroll bar shows at the window's edge. */
-html:has(.bt-modal-overlay:not(.hidden)), body:has(.bt-modal-overlay:not(.hidden)) { overflow: hidden; scrollbar-gutter: auto; }
+html:has(.bt-modal-overlay:not(.hidden)), body:has(.bt-modal-overlay:not(.hidden)) { overflow: hidden; }
 
 .bt-modal-overlay {
   position: fixed;
@@ -1957,7 +1954,7 @@ label[for=file-input],
 :root #file-table .section-tbody tr.file-row:hover { background-color: var(--accent-bg); }
 /* Modern dark, Review Table: the heading bar sits one step above the card it is
    on (#13161c), and the text boxes take Basic Information's page tone (#0e1014)
-   rather than --cf-field (#232834), which reads too bright on that card. */
+   as every other text box does. */
 :root[data-theme=dark] #file-table thead { background-color: var(--cf-card); }
 :root[data-theme=dark] #file-table :is(.title-input, .date-input, .section-label-input, .section-name-input) {
   background-color: var(--skin-table-well);
@@ -2219,7 +2216,12 @@ input.peer:checked ~ .bt-toggle-label { color: var(--bt-ink); }
 
 /* The document window (frontend/rotate.js): the page shown, Page n of N with its number box, the
    turn buttons and Redo OCR. */
-.bt-rotate-stage { position: relative; display: flex; min-width: 0; contain: inline-size; height: clamp(220px, calc(92vh - 240px), 760px); border-radius: var(--radius-sm); background: var(--bg); border: 1px solid var(--border); overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
+.bt-rotate-stage { position: relative; display: flex; min-width: 0; contain: inline-size; height: clamp(220px, calc(92vh - 163px), 1000px); border-radius: var(--radius-sm); background: var(--bg); border: 1px solid var(--border); overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
+/* As much of the window as possible is the page: the file's name is the title, the controls share one row where there is room,
+   and a phone's window has narrow edges, because there the width is what holds the page's size. */
+.bt-rotate-panel { max-width: 46rem; }
+.bt-rotate-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 480px) { .bt-rotate-panel { margin-inline: 0.375rem; padding: 0.75rem 0.5rem; } }
 /* margin:auto centres the page while it fits and still lets a zoomed page scroll to every edge (justify/align-items:center
    would cut off its top and left). */
 .bt-rotate-stage > * { margin: auto; flex: 0 0 auto; }
@@ -2232,22 +2234,48 @@ input.peer:checked ~ .bt-toggle-label { color: var(--bt-ink); }
 .bt-rotate-controls.hidden { display: none; }
 .bt-rotate-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.5rem 0.75rem; min-width: 0; white-space: nowrap; }
 .bt-rotate-btn .bt-icon { width: 18px; height: 18px; }
-/* OCR, Cut, Split and Merge are one row at any width. Side by side they need about 400px, more than a phone's window has
-   (about 300px at 360px wide), so on a narrow screen each button is a column of equal width with its icon over its label. */
-@media (max-width: 480px) {
-  .bt-rotate-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.375rem; }
-  .bt-rotate-btn { flex-direction: column; gap: 0.15rem; padding: 0.45rem 0.25rem; }
-  /* The label's own line box is 1.5 tall, which left a gap under it that the icon end does not have. */
-  .bt-rotate-btn span { line-height: 1.15; }
+/* The row under the page (partials/bundletool.html). Three columns with equal sides, so the page number stays in the middle
+   whatever is beside it. Turn, Mark and Redact put their controls in the two sides, in place of Tools. */
+.bt-rotate-bar { display: grid; grid-template-columns: minmax(auto, 1fr) minmax(0, auto) minmax(auto, 1fr); align-items: center; gap: 0.5rem 0.25rem; margin-top: 0.25rem; }
+.bt-bar-side { display: contents; }
+.bt-rotate-bar .bt-rotate-group--page { grid-column: 2; grid-row: 1; }
+.bt-rotate-bar .bt-rotate-group--zoom { grid-column: 1; grid-row: 1; justify-self: start; }
+.bt-rotate-bar .bt-tools { grid-column: 3; grid-row: 1; justify-self: end; }
+.bt-rotate-bar .bt-rotate-nav { flex: 0 1 40px; min-width: 32px; min-height: 44px; padding: 0.35rem 0; }
+.bt-rotate-bar .bt-rotate-page-input { flex: 0 1 3.5em; min-width: 2.6em; min-height: 44px; }
+.bt-tools { position: relative; }
+.bt-tools-btn, .bt-bar-swap, html:root .bt-bar-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; white-space: nowrap; min-width: max-content; min-height: 44px; padding: 0.375rem 0.5rem; }
+/* One whole-pixel line height and one text size along the row. At 1.6 a line is 25.6px, so it starts part way through a
+   pixel, and browsers round that one way in a button and the other in a box: words then sit 1px out of line. */
+html:root .bt-rotate-bar :is(button, input, .bt-rotate-of) { font-size: var(--fs-body); line-height: 1.5; }
+.bt-tools-btn .bt-icon, .bt-bar-swap .bt-icon, .bt-tools-item .bt-icon { width: 20px; height: 20px; flex: 0 0 auto; }
+/* A button that swaps two choices is as wide with either wording, so nothing beside it moves. */
+#rotate-scope { min-width: 8.75rem; }
+#markup-tool, #redact-mode { min-width: 7rem; }
+.bt-bar-tool, .bt-bar-ask { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
+.bt-bar-tool.hidden, .bt-bar-ask.hidden { display: none; }
+.bt-bar-ask > button { flex: 1 1 0; min-width: max-content; }
+.bt-bar-ask > .bt-btn-modal { padding-inline: 0.75rem; }
+.bt-bar-tool--actions > .bt-bar-btn { flex: 1 1 0; min-width: max-content; }
+.bt-bar-tool--actions > .bt-bar-btn--count { flex-grow: 1.6; }
+html:root .bt-redact-term { flex: 1 1 auto; width: 100%; min-width: 0; min-height: 44px; margin-block: 0; padding: 0.4rem 0.6rem; }
+/* Two short columns, no wider than their words need, so the list covers as little of the page as it can. */
+.bt-tools-list {
+  position: absolute; right: 0; bottom: calc(100% + 0.375rem); z-index: 2; display: grid; grid-template-columns: auto auto; width: max-content; padding: 0.25rem;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--box-raised); box-shadow: 0 8px 24px var(--tint-night-18);
 }
-@media (max-width: 340px) { #rotate-modal .bt-rotate-btn { font-size: 0.8rem; } }
-.bt-rotate-scope { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1.25rem; margin-top: 0.5rem; }
-.bt-rotate-scope label { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+.bt-tools-list.hidden { display: none; }
+.bt-tools-item {
+  display: flex; align-items: center; gap: 0.5rem; min-height: 36px; padding: 0.25rem 0.625rem; border-radius: var(--radius-sm);
+  text-align: left; white-space: nowrap; color: var(--ink); background: none; border: 0; cursor: pointer;
+}
+.bt-tools-item:hover:not(:disabled), .bt-tools-item:focus-visible { background: var(--cf-accent-bg); }
+@media (pointer: coarse) { .bt-tools-item { min-height: 44px; } }
 .bt-rotate-nav { display: inline-flex; align-items: center; justify-content: center; padding: 0.35rem 0.5rem; }
 .bt-rotate-nav .bt-icon { width: 20px; height: 20px; }
 /* Wide enough for a four-digit page number; the spin buttons are off so the digits get the whole box. */
 
-/* The page number box is the palette Card cream (#fdfbf7) in light and the dark field in dark, not the cream the Modern field fill gives it. */
+/* The page number box takes the fill every other text box has. */
 html:root .bt-rotate-page-input {
   width: 3.5em;
   padding: 0.25rem 0.2rem;
@@ -2261,9 +2289,9 @@ html:root .bt-rotate-page-input {
 /* Turn left/right, the page (a number box and "/ N"), zoom out/in: always one row, whatever the zoom or the page
    count. Nothing in it wraps; instead every button and the number box give way a little (buttons from 40px down to 32px,
    still a thumb target) when the window is narrow, so the row looks the same zoomed in or out. */
-.bt-rotate-toolbar { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 0.25rem; margin-top: 0.75rem; }
-.bt-rotate-toolbar .bt-rotate-nav { flex: 0 1 40px; min-width: 32px; min-height: 40px; padding: 0.35rem 0; }
-.bt-rotate-toolbar .bt-rotate-page-input { flex: 0 1 3.5em; min-width: 2.6em; min-height: 40px; }
+.bt-rotate-toolbar { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 0.25rem; margin-top: 0.25rem; }
+.bt-rotate-toolbar .bt-rotate-nav { flex: 0 1 40px; min-width: 32px; min-height: 44px; padding: 0.35rem 0; }
+.bt-rotate-toolbar .bt-rotate-page-input { flex: 0 1 3.5em; min-width: 2.6em; min-height: 44px; }
 .bt-rotate-group { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
 .bt-rotate-group--page { flex: 0 1 auto; justify-content: center; }
 
@@ -2278,7 +2306,10 @@ html:root .bt-rotate-page-input {
   .bt-rotate-toolbar .bt-rotate-nav { flex-basis: 44px; min-height: 44px; }
   .bt-rotate-toolbar .bt-rotate-page-input { min-height: 44px; }
 }
-#rotate-message:empty { display: none; }
+.bt-rotate-line { display: flex; align-items: center; justify-content: center; min-height: 1.75rem; margin-top: 0.25rem; text-align: center; text-wrap: balance; }
+.bt-rotate-line > .hidden, .bt-rotate-line > :empty, .bt-rotate-line > :not(.hidden, :empty) ~ * { display: none; }
+/* Two lines are kept on a phone, where the page has the height to spare. */
+@media (max-width: 480px) { .bt-rotate-line { min-height: 2.6rem; } }
 /* Preview Bundle and Preview Index on a browser with no PDF viewer (frontend/previewPages.js): the page shown fills the
    preview's grey box, and Page n of N sits under it, as in the document window. Both are hidden on a browser with a
    viewer, so each has its own .hidden rule (.hidden is layered, these are not). */
@@ -2290,12 +2321,49 @@ html:root .bt-rotate-page-input {
 .bt-preview-pager.hidden { display: none; }
 #bundle-preview-modal button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-.bt-rotate-confirm { margin-top: 0.75rem; padding: 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--border); text-align: center; }
-/* While "Remove this page" asks, the question is the only thing on offer: one remove button, not two. */
+/* While a question is up it is the only thing on offer, on the status line and in the row. */
 .bt-rotate-asking .bt-rotate-controls,
-.bt-rotate-asking .bt-rotate-group--turn,
-.bt-rotate-asking .bt-rotate-scope,
+.bt-rotate-asking .bt-tools,
+.bt-rotate-asking .bt-bar-tool,
 .bt-rotate-asking #rotate-ocr-note { display: none; }
+/* Turn, Mark and Redact: their controls stand in for Tools. */
+.bt-rotate-turning .bt-tools,
+.bt-rotate-marking .bt-tools,
+.bt-rotate-marking .bt-rotate-controls,
+.bt-rotate-marking #rotate-ocr-note { display: none; }
+/* Too narrow for a tool's controls beside the page number: they go on the rows below it. */
+@media (max-width: 1129px) {
+  .bt-bar-tool, .bt-bar-ask { grid-column: 1 / -1; grid-row: 2; }
+  .bt-bar-tool--pick { justify-self: start; }
+  #turn-actions { justify-self: end; width: calc(100% - 9rem); max-width: 11rem; }
+  #turn-actions .bt-rotate-nav { flex: 0 0 40px; }
+  #markup-actions, .bt-bar-tool--find { justify-self: end; width: calc(100% - 7.25rem); }
+  #redact-actions { grid-row: 3; }
+  .bt-bar-ask { justify-self: center; width: min(100%, 20rem); }
+}
+@media (max-width: 480px) { .bt-tools-btn .bt-icon { display: none; } }
+/* A tablet: buttons keep their own size, and all of Redact's controls share the second row. */
+@media (min-width: 720px) and (max-width: 1129px) {
+  #markup-actions, #redact-actions { justify-self: end; width: 14rem; }
+  #redact-actions { grid-row: 2; }
+  .bt-bar-tool--find { justify-self: start; margin-left: 7.5rem; width: calc(100% - 22rem); max-width: 14rem; }
+}
+@media (min-width: 720px) { .bt-rotate-bar .bt-rotate-nav { flex: 0 0 40px; } }
+/* Room for everything on one row. */
+@media (min-width: 1130px) {
+  .bt-rotate-panel { max-width: 60rem; }
+  .bt-rotate-bar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 0.75rem; }
+  .bt-bar-side { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+  .bt-bar-side--left { justify-content: flex-end; }
+  .bt-bar-tool--find { flex: 0 1 13rem; }
+  .bt-bar-tool--actions { flex: none; }
+  .bt-tools-btn, .bt-bar-swap { padding-inline: 0.75rem; }
+  html:root .bt-bar-btn { padding-inline: 0.625rem; }
+  .bt-rotate-stage { height: clamp(220px, calc(92vh - 156px), 1000px); }
+}
+.bt-rotate-marking .bt-rotate-stage { --redact-mark: var(--danger-ink); }
+/* One finger marks; two still zoom (documentPager.js). */
+.bt-rotate-marking .bt-rotate-canvas { cursor: crosshair; touch-action: none; }
 
 /* The type scale (tokens.css --fs-*): the same kind of text is the same size on every page.
    This page's root font size is 18px, so its rem-based utilities and hand rules are put on the
@@ -2358,9 +2426,8 @@ h1.text-2xl { font-size: var(--fs-page-title-fluid); }
 #ce-bundleTitle::placeholder, #ce-author::placeholder { white-space: normal; text-overflow: clip; }
 #ce-bundleTitle:placeholder-shown, #ce-author:placeholder-shown { field-sizing: content; height: auto; min-height: 2.25rem; overflow: hidden; white-space: normal; text-overflow: clip; }
 
-/* Every other page reserves the scrollbar's width (scrollbar-gutter: stable), and so does this
-   one, so the header does not jump sideways (7px on a desktop with classic scrollbars) when
-   moving between the tools. */
+/* Every page balances its scroll bar with the same width on the left (the html rule above), so the header does not
+   jump sideways when moving between the tools. */
 
 /* On a phone the paired coversheet fields (Court and Court Reference, the two parties, Bundle
    Title and Prepared By) would be about 115px wide, too narrow for their placeholders at 16px, so
@@ -2429,6 +2496,11 @@ h1.text-2xl { font-size: var(--fs-page-title-fluid); }
   #file-table tbody.section-tbody { border-radius: 0; border-left-width: 0; border-right-width: 0; box-shadow: none; }
   #file-table .section-tbody tr.file-row,
   #file-table .section-tbody tr.tutorial-row { border-radius: 0; border-width: 1px 0 0 0; margin-bottom: 0; }
+}
+
+/* Dark mode: a document row is a raised card, so the dark boxes inside it show. */
+@media (max-width: 767px) {
+  [data-palette=modern][data-theme=dark] #file-table .section-tbody tr.file-row { background: var(--box-raised); }
 }
 
 /* Light mode: --cf-field is the same beige as the page behind it, so on a phone a document row

@@ -13,6 +13,10 @@ import { refreshBundleTotals } from './bundleTotals.js';
 import { stopAllReading } from './ocrReading.js';
 import { resumeUnfinishedReading } from './ocrAuto.js';
 
+/** How the cover looks. Buttons in a row (a group of one hidden input), and the three words chosen from a list. */
+const COVER_GROUPS = ['coverLayout', 'coverCaseLine', 'coverLabelPlacement', 'coverPartyAlign', 'coverCaseAlign', 'coverHeadingAlign', 'coverTitleLines'];
+const COVER_WORDS = ['caseNumberLabel', 'preparedByLabel', 'partyJoiner'];
+
 /**
  * Every form field a snapshot or a session draft carries, read from the page.
  * No files: those are the snapshot's own business.
@@ -69,6 +73,7 @@ export function collectFormConfig() {
     coverClaimNumber:    getCoverOverride('config-coverClaimNumber'),
     coverBundleTitle:    getCoverOverride('config-coverBundleTitle'),
     coverAuthor:         getCoverOverride('config-coverAuthor'),
+    ...Object.fromEntries([...COVER_GROUPS, ...COVER_WORDS].map((key) => [key, document.getElementById(`config-${key}`)?.value])),
   };
 }
 
@@ -188,6 +193,9 @@ export function applyFormConfig(raw) {
   setCoverOverride('config-coverClaimNumber', c.coverClaimNumber ?? null);
   setCoverOverride('config-coverBundleTitle', c.coverBundleTitle ?? null);
   setCoverOverride('config-coverAuthor',      c.coverAuthor ?? null);
+  // A save without these leaves the cover looking as the page has it.
+  for (const key of COVER_GROUPS) _grp(key, c[key]);
+  for (const key of COVER_WORDS) _set(`config-${key}`, c[key]);
   // The party-pair select and the dimmed settings are views of what was just set.
   refreshAdvancedState();
 }

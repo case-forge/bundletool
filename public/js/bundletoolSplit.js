@@ -48,6 +48,7 @@ import { textFontFor } from './bundletoolTextFont.js';
 import { readOutline, setOutline } from './bundletoolOutline.js';
 import { withoutPageLinks, addLink } from './bundletoolSplitLinks.js';
 import { prepareOwnSplit, buildOwnPart } from './bundletoolSplitOwn.js';
+import { pageDimensions, pageSizeKeyOf } from './bundletoolPageSize.js';
 
 /** The whole-message ceiling Gmail and Outlook enforce, decimal bytes. */
 export const EMAIL_MESSAGE_CEILING_BYTES = 25_000_000;
@@ -169,23 +170,22 @@ export function describePartPages(payload, fromPage, toPage, totalPages) {
 }
 
 /** Draws the "Bundle X of N" page onto a part. */
-async function addPartCover(doc, { partNumber, partCount, fromPage, toPage, totalPages, title, pagesText }) {
+async function addPartCover(doc, { size: [width, height], partNumber, partCount, fromPage, toPage, totalPages, title, pagesText }) {
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   // The title is the one line of free text: Helvetica when it can draw it, otherwise a Liberation
   // Sans subset for that line alone (so a Welsh or Polish title prints, and a plain one costs nothing).
   const heading = title ? await textFontFor(doc, title) : null;
-  const page = doc.insertPage(0, [595.28, 841.89]);
-  const centre = (text, size, f, y) => {
-    const width = f.widthOfTextAtSize(text, size);
-    page.drawText(text, { x: (595.28 - width) / 2, y, size, font: f, color: rgb(0, 0, 0) });
+  const page = doc.insertPage(0, [width, height]);
+  const centre = (text, size, f, down) => {
+    page.drawText(text, { x: (width - f.widthOfTextAtSize(text, size)) / 2, y: height - down, size, font: f, color: rgb(0, 0, 0) });
   };
-  centre(`BUNDLE ${partNumber} OF ${partCount}`, 22, bold, 620);
-  if (heading) centre(heading.text, 13, heading.font, 580);
-  centre('This bundle has been split into parts to fit email size limits.', 11, font, 500);
-  centre(`This part contains ${pagesText || `bundle pages ${fromPage} to ${toPage} of ${totalPages}`}.`, 11, font, 480);
-  centre('Page numbering continues from the full bundle.', 11, font, 460);
-  if (partNumber !== 1) centre('The index to the whole bundle is at the front of part 1.', 11, font, 440);
+  centre(`BUNDLE ${partNumber} OF ${partCount}`, 22, bold, 222);
+  if (heading) centre(heading.text, 13, heading.font, 262);
+  centre('This bundle has been split into parts to fit email size limits.', 11, font, 342);
+  centre(`This part contains ${pagesText || `bundle pages ${fromPage} to ${toPage} of ${totalPages}`}.`, 11, font, 362);
+  centre('Page numbering continues from the full bundle.', 11, font, 382);
+  if (partNumber !== 1) centre('The index to the whole bundle is at the front of part 1.', 11, font, 402);
 }
 
 /** The source bundle's bookmarks that point into pages fromIdx..toIdx, re-pointed at the part's pages. */
@@ -328,6 +328,8 @@ export async function splitForEmail(bundleBytes, {
   let cutPoints = cutPointsFrom(payload, pageCount);
   const bundleTitle = title || payload?.config?.heading?.bundleTitle || '';
 
+  const partCoverSize = pageDimensions(pageSizeKeyOf(payload, srcDoc));
+
   // How the parts are labelled: a cover page each, nothing added, or an index and page numbers of their own.
   const style = labelling || (partCover ? 'cover' : 'seamless');
   const own = style === 'own';
@@ -339,7 +341,7 @@ export async function splitForEmail(bundleBytes, {
   /** What buildPart needs to make a part of this style; null for seamless parts. */
   const partOptions = (partNumber, partCount) => {
     if (style === 'seamless') return null;
-    const base = { partNumber, partCount, totalPages: pageCount, title: bundleTitle, payload };
+    const base = { size: partCoverSize, partNumber, partCount, totalPages: pageCount, title: bundleTitle, payload };
     return own ? { ...base, own: { payload, ctx: ownCtx } } : base;
   };
   /** The finished part, with what the own style reports about it. */

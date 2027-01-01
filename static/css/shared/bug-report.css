@@ -38,3 +38,6 @@
 
 /* When both toasts are up, the update toast sits above the bug toast instead of on top of it. */
 body:has(#cf-bug-toast) #cf-update-toast { bottom: 104px; }
+
+/* Its own copy of the card colour, as the shared header has: Chambers Finder's light --card differs. */
+[data-theme="light"]:not([data-palette="classic"]) #cf-bug-toast, [data-theme="light"]:not([data-palette="classic"]) #cf-update-toast { --card: #fdfbf7; }

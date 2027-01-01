@@ -212,6 +212,20 @@ export async function createTocEntries(indexData, config) {
 }
 
 /**
+ * The blank page print mode adds before the first document, so that it starts on a right-hand page: 1 when the cover
+ * and the index together take an odd number of pages, otherwise 0. The index draws its page numbers from where the
+ * documents start, so a caller adds this to the index's length before drawing it, and to the front matter count.
+ *
+ * @param {Config} config
+ * @param {number} indexLength - pages the index takes (0 when it is left out)
+ * @returns {0|1}
+ */
+export function frontPadding(config, indexLength) {
+  if (!config.getOption('pageOptions.printableBundle')) return 0;
+  return ((config.getOption('pageOptions.coversheet') ? 1 : 0) + indexLength) % 2;
+}
+
+/**
  * Whether this build leaves the index page out (pageOptions.leaveOutIndex), and if so, makes the
  * numbering follow from it. One place, read by the browser build (bundletoolMain.js) and the command
  * line (scripts/build-cli.mjs), so the two cannot number a bundle differently.
@@ -284,33 +298,23 @@ async function loadIndexFontBase64(url) {
   return out;
 }
 
+/** The parts of the index's layout that are not settings, in mm. The page, the command line and split parts all draw it from here. */
+export const INDEX_LAYOUT = Object.freeze({
+  color: { headerFill: [200, 200, 200], headerText: [0, 0, 0], text: 0 },
+  table: { cellPadding: 2 },
+  margins: { top: 25, right: 22, bottom: 25, left: 22, parPadding: 9 },
+});
+
 /**
  * Generates the index: a PDF with a title, project name and a table that can span multiple pages.
  * This is a long function which operates on a single PDF document, and so is self-contained rather than
  * being split into sub-functions.
  * @param {Array<Object>} tocEntries - the index entries, by section (from createTocEntries)
- * @param {Object} options - Configuration options for the PDF
- * @param {Object} options.font - Font configuration
- * @param {string} options.font.family - Font family (default: 'helvetica')
- * @param {number} options.font.sizeTitle - Font size for title (default: 16)
- * @param {number} options.font.sizeProject - Font size for project name (default: 14)
- * @param {number} options.font.sizeTable - Font size for table content (default: 10)
- * @param {Object} options.color - Colour configuration
- * @param {string} options.color.headerFill - Background colour for header row (default: '#f8f8f8')
- * @param {string} options.color.headerText - Text colour for header row (default: '#000000')
- * @param {string} options.color.text - Main text colour (default: '#000000')
- * @param {Object} options.table - Table configuration
- * @param {number} options.table.cellPadding - Cell padding in mm (default: 3)
- * @param {Object} options.margins - Page margin configuration in mm
- * @param {number} options.margins.top - Top margin (default: 20)
- * @param {number} options.margins.right - Right margin (default: 15)
- * @param {number} options.margins.bottom - Bottom margin (default: 20)
- * @param {number} options.margins.left - Left margin (default: 15)
  * @param {Config} config - the bundle's configuration (heading, index and page options)
  * @param {number} [expectedTocLength=1] - how many pages the index takes, from makeDummyTocPages
  * @returns {Promise<[Uint8Array, Array<Object>, number]>} the PDF bytes, the table's row coordinates and the page count
  */
-export async function makeTocPages(tocEntries, options = {}, config, expectedTocLength = 1) {
+export async function makeTocPages(tocEntries, config, expectedTocLength = 1) {
 
   // The index page's own heading. Blank reuses the bundle title.
   const title = String(config.getOption('index.headingText') ?? '').trim()
@@ -333,31 +337,8 @@ export async function makeTocPages(tocEntries, options = {}, config, expectedToc
   };
 
 
-    // Fine-tuning of the index layout is through this internal config, not settings.
-    const tocInternalConfig = {
-      font: {
-        family: options.font?.family || 'helvetica',
-        sizeTitle: options.font?.sizeTitle || 24,
-        sizeProject: options.font?.sizeProject || 18,
-        sizeClaimNumber: options.font?.sizeClaimNumber || 14,
-        sizeTable: options.font?.sizeTable || 12
-      },
-      color: {
-        headerFill: options.color?.headerFill || [200, 200, 200],
-        headerText: options.color?.headerText || [0, 0, 0],
-        text: options.color?.text || 0,
-      },
-      table: {
-        cellPadding: options.table?.cellPadding || 3,
-      },
-      margins: {
-        top: options.margins?.top || 10,
-        right: options.margins?.right || 25,
-        bottom: options.margins?.bottom || 20,
-        left: options.margins?.left || 25,
-        parPadding: 9
-      }
-    };
+    // The font sizes come from the settings, below.
+    const tocInternalConfig = { ...INDEX_LAYOUT, font: { family: 'helvetica' } };
 
     // Create the PDF document at the bundle's page size
     const jsPDF = await getJsPdfCtor();
@@ -518,7 +499,7 @@ export async function makeTocPages(tocEntries, options = {}, config, expectedToc
         // addHyperlinks/addOutlineItems can use it: this accounts for the
         // pages the index adds after the first calculation
         section.actualPdfStartPageWithToc = section.beginsOnPdfPage + expectedTocLength;
-        let pagesInThisSection = 1 + (section.entries || []).reduce((sum, entry) =>
+        const pagesInThisSection = (section.entries || []).reduce((sum, entry) =>
           sum + (Number(entry.pageCount) || 0) + (entry.blankPageAfter ? 1 : 0)
         , 0);
         // The word before the section label is a setting (index.sectionPrefix):
@@ -527,7 +508,7 @@ export async function makeTocPages(tocEntries, options = {}, config, expectedToc
           ? `${section.sectionLabel || ''}1 - ${section.sectionLabel || ''}${pagesInThisSection}`
           : (() => {
               const start = (Number(section.actualPdfStartPageWithToc) || 0) - frontMatterOffset;
-              const end = start - 1 + Number(pagesInThisSection) - 1;
+              const end = start + pagesInThisSection - 1;
               return `${start} - ${end}`;
             })();
         // now push values for the table:
@@ -657,13 +638,10 @@ export async function makeTocPages(tocEntries, options = {}, config, expectedToc
  * Generates dummy TOC pages to determine how many pages the TOC will take up.
  * This is necessary to calculate the correct page numbers for the actual TOC entries.
  * @param {Array<Object>} tocEntries - Array of TOC entry objects
- * @param {Object} options - Configuration options for the PDF
  * @param {Object} config - Configuration object containing heading and index options
  * @returns {Promise<number>} The number of pages the TOC will occupy
  */
-export async function makeDummyTocPages (tocEntries, options = {}, config) {
-  let dummyTocEntries = tocEntries;
-  const [dummyTocPdf, _, pageCount] = await makeTocPages(dummyTocEntries, options, config, 1);
-  return pageCount;
+export async function makeDummyTocPages(tocEntries, config) {
+  return (await makeTocPages(tocEntries, config, 1))[2];
 }
 

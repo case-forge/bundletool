@@ -245,3 +245,24 @@ html:root :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type
 html:root :is(.drawer-panel, .settings-card, .search-results, .bt-modal-panel, [role="dialog"] > div) {
   background-color: var(--box-raised);
 }
+
+/* Keyboard focus, on every page: the accent ring. The browser's own ring is near black, 1.05:1 against the dark ground.
+   :where() keeps it weak, so a control that draws its own focus (the home circles, a text box) still does. */
+:where(a, button, summary, [tabindex], [role="button"], input[type="checkbox"], input[type="radio"], input[type="file"], input[type="range"], input[type="color"]):focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
+/* The browser's own scroll bar, cut to a rounded corner at each end, so it sits inside its box instead of squaring it off. border-radius does not
+   reach a box's own bar, so only the four slivers outside the curve are cut away: shadows and focus rings stay. A browser without shape() keeps
+   the square ends. --r is the box's own corner. */
+.overflow-x-auto, .overflow-y-auto, .bt-modal-panel, .bt-picker-list, .bt-rotate-stage, .bt-preview-stage, .bt-rulepicker-list,
+.search-results, #share-modal, #import-modal, .drawer-panel, .lh-history-list, textarea {
+  --r: var(--radius-sm);
+  clip-path: shape(evenodd from -200vmax -200vmax, hline to calc(100% + 200vmax), vline to calc(100% + 200vmax), hline to -200vmax, close,
+    move to calc(100% - var(--r)) 0, hline to 100%, vline to var(--r), arc to calc(100% - var(--r)) 0 of var(--r), close,
+    move to 100% calc(100% - var(--r)), vline to 100%, hline to calc(100% - var(--r)), arc to 100% calc(100% - var(--r)) of var(--r), close,
+    move to var(--r) 100%, hline to 0, vline to calc(100% - var(--r)), arc to var(--r) 100% of var(--r), close,
+    move to 0 var(--r), vline to 0, hline to var(--r), arc to 0 var(--r) of var(--r), close);
+}
+.bt-modal-panel, #share-modal, #import-modal { --r: var(--radius); }

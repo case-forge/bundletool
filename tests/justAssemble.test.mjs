@@ -31,13 +31,6 @@ import { JUST_ASSEMBLE_OPTIONS, assembledFilename } from '../public/js/frontend/
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (rel) => fs.readFileSync(path.join(here, '..', rel), 'utf8');
 const KEYS = ['leaveOutIndex', 'leaveOutPageNumbers', 'leaveOutBookmarks'];
-const TOC_OPTIONS = {
-  font: { family: 'helvetica', sizeTitle: 18, sizeProject: 14, sizeTable: 11 },
-  color: { headerFill: [200, 200, 200] },
-  table: { showBorders: true, cellPadding: 2, lineHeight: 1.3 },
-  margins: { top: 25, right: 22, bottom: 25, left: 22 },
-};
-
 /** The page text pdf.js reads off each page, in order. */
 async function pageTexts(bytes) {
   const pdfjsLib = await import('/vendor/pdfjs.mjs');
@@ -71,8 +64,8 @@ async function build({ docs, sections = null, options = {}, cover = false }) {
   let tocPdf = null; let rows = []; let tocLength = 0;
   if (noIndex) setPhysicalStartPages(tocEntries, 0);
   else {
-    tocLength = await makeDummyTocPages(tocEntries, TOC_OPTIONS, config);
-    [tocPdf, rows] = await makeTocPages(tocEntries, TOC_OPTIONS, config, tocLength);
+    tocLength = await makeDummyTocPages(tocEntries, config);
+    [tocPdf, rows] = await makeTocPages(tocEntries, config, tocLength);
   }
   const bytes = await buildBundlePdf({
     coverBytes: cover ? await fx.makePdf(1, 'COVER') : null,

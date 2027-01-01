@@ -42,3 +42,6 @@
 @media (prefers-reduced-motion: reduce) {
   #cf-ascend { transition: none; }
 }
+
+/* Its own copy of the card colour, as the shared header has: Chambers Finder's light --card differs. */
+[data-theme="light"]:not([data-palette="classic"]) #cf-ascend { --card: #fdfbf7; }

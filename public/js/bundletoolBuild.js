@@ -46,7 +46,8 @@ import { startWorker, watchForLazyLoadFailures } from '/js/shared/lazy-load.js';
  * @param {Object} job.footerConfig - flat footer config values
  * @param {Array<string>} job.pageLabels - sparse per-page section labels
  * @param {number|null} job.footerLinkPageIndex - footer link target, null for none
- * @param {number} job.frontMatterCount - cover + index pages, for roman/skip numbering
+ * @param {number} job.frontMatterCount - cover + index pages, and the blank after them in print mode (frontPadding in
+ *   bundletoolToc.js), which is added here; also for roman/skip numbering
  * @param {Object} job.metaConfig - flat meta config values
  * @param {Array<Object>} job.tocTableRowCoordinates
  * @param {Array<Object>} job.tocEntries
@@ -64,7 +65,7 @@ export async function buildBundlePdf(job, onProgress) {
 
   if (!fileEntries?.length) throw new Error('No documents to merge');
 
-  onProgress?.('Merging documents…');
+  onProgress?.('Joining the documents…');
   const dst = await PDFDocument.create();
 
   // Front matter first, so the physical page order is cover, index,
@@ -81,6 +82,10 @@ export async function buildBundlePdf(job, onProgress) {
   // Pages added by printable mode: each is marked as BundleTool's own blank, so nobody reads it as
   // part of the document before it.
   const paddingPages = [];
+  if (printable && dst.getPageCount() === frontMatterCount - 1) {
+    dst.addPage(pageDimensions(pageSize));
+    paddingPages.push(dst.getPageCount() - 1);
+  }
   for (const { filename, buffer } of fileEntries) {
     const { doc: src, damaged } = await loadPdf(buffer);
     if (damaged) {
@@ -97,9 +102,9 @@ export async function buildBundlePdf(job, onProgress) {
   }
   // The progress track lists this step, so it is reported here even though
   // the index is already merged in above.
-  onProgress?.('Merging index with documents…');
+  onProgress?.('Adding the index…');
 
-  onProgress?.('Adding page numbering…');
+  onProgress?.('Adding page numbers…');
   await applyPageNumberingToDoc(dst, footerConfig, pageLabels, footerLinkPageIndex, frontMatterCount, { paddingPages });
 
   onProgress?.('Adding hyperlinks…');

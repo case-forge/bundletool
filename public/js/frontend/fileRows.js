@@ -20,7 +20,7 @@ export function ensureEmptyPlaceholder(tbody) {
   if (tbody.querySelector('.empty-section-placeholder')) return;
   const tr = document.createElement('tr');
   tr.className = 'empty-section-placeholder';
-  tr.innerHTML = `<td colspan="5" class="px-4 py-4 text-center text-sm bt-ink-placeholder italic select-none">[empty: drag documents here]</td>`;
+  tr.innerHTML = `<td colspan="5" class="px-4 py-4 text-center text-sm bt-ink-placeholder italic select-none">No documents yet. Drag them here.</td>`;
   tr.addEventListener('dragover', (e) => { if (state.draggedRow) { e.preventDefault(); e.stopPropagation(); } });
   tr.addEventListener('drop', (e) => {
     if (!state.draggedRow) return;

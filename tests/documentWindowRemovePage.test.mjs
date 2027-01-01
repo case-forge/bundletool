@@ -77,7 +77,7 @@ test('while it asks, the question is the only thing on offer: one remove button,
   const css = fs.readFileSync(new URL('../assets/css/bundletool.css', import.meta.url), 'utf8');
   const hidden = /([^{}]+)\{\s*display:\s*none;\s*\}/g;
   const hiddenWhileAsking = [...css.matchAll(hidden)].map((m) => m[1]).filter((s) => s.includes('.bt-rotate-asking')).join(',');
-  for (const part of ['.bt-rotate-controls', '.bt-rotate-scope', '#rotate-ocr-note']) {
+  for (const part of ['.bt-rotate-controls', '#rotate-ocr-note']) {
     assert.ok(hiddenWhileAsking.includes(`.bt-rotate-asking ${part}`), `${part} is hidden while the window asks`);
   }
 });
@@ -121,8 +121,7 @@ test('removing the last page shows the new last page, and the button goes off at
 
 test('a turn waiting to be confirmed is written before the page is removed, and the question says so', async () => {
   const { name } = await open('turn-then-remove.pdf', 3);
-  $('rotate-scope-document').checked = true;
-  $('rotate-scope-document').dispatchEvent({ type: 'change', target: $('rotate-scope-document'), preventDefault() {}, stopPropagation() {} });
+  $('rotate-scope').click();
   $('rotate-right').click();
   $('rotate-remove').click();
   assert.match($('rotate-remove-question').textContent, /The turn is written into the document first\./);

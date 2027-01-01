@@ -119,6 +119,11 @@ export const ERRORS = [
   { code: 'output_dir_missing', exit: 3, meaning: 'The folder the output file would go in does not exist.' },
   { code: 'output_overwrites_input', exit: 3, meaning: 'The output path is one of the source documents.' },
   { code: 'not_a_bundle', exit: 3, meaning: 'The PDF given to --unpack carries no BundleTool index.' },
+  { code: 'redact_term_not_found', exit: 3, meaning: 'A --term was found on no page searched. The message gives its number on the command line, not the words.' },
+  { code: 'redact_unread', exit: 3, meaning: 'A scanned page could not be read, so --redact could have missed a term on it.' },
+  { code: 'redact_nothing_marked', exit: 3, meaning: 'Nothing on the chosen pages was marked to black out.' },
+  { code: 'redact_unavailable', exit: 3, meaning: '--redact needs @napi-rs/canvas and tesseract-wasm, and one of them cannot load on this machine.' },
+  { code: 'redact_failed', exit: 1, meaning: 'The page could not be redone safely, or the check of the result could still read something that was blacked out. Nothing was written.' },
   { code: 'output_exists', exit: 3, meaning: 'The output file already exists; pass --force to overwrite it.' },
   { code: 'invalid_filename', exit: 3, meaning: 'A filename is not a plain file name: it has a folder in front of it, or an odd character.' },
   { code: 'file_not_found', exit: 3, meaning: 'A file the manifest names is not in the documents directory.' },
@@ -141,6 +146,7 @@ export const WARNINGS = [
   { code: 'engine_warning', meaning: 'The PDF engine warned about something (for example a document it repaired).' },
   { code: 'over_pd27a_page_limit', meaning: 'The bundle is over 350 pages. Family Procedure Rules Practice Direction 27A limits an e-bundle to that by default; the build still finishes.' },
   { code: 'blank_pages_removed', meaning: 'Unpack removed the "intentionally left blank" page that print mode added to some documents; print mode stays on in the manifest, so a rebuild adds them again.' },
+  { code: 'redact_listed_not_found', meaning: 'Some of the words in --terms-file are not in the pages searched. The message gives how many, never the words.' },
   { code: 'ocr_failed', meaning: 'OCR raised a real error, on a specific page (names the file and page) or while setting up for the whole document (names the file, no page); the affected page or document has no searchable text layer, the build still finishes.' },
   { code: 'ocr_not_straightened', meaning: 'ocr.straighten is on and a tilted scanned page has links, form fields or comments, which do not move with the page\'s content, so it was left tilted as scanned (names the file and page); its text layer is still added.' },
   { code: 'ocr_unavailable', meaning: 'OCR was needed (or forced) but the engine cannot load on this machine (@napi-rs/canvas or tesseract-wasm missing, or no prebuilt binary for this platform); the build still finishes, without a text layer for the pages that needed it.' },
@@ -184,7 +190,7 @@ export const EXAMPLES = [
   { title: 'Print the manifest\'s JSON Schema', args: ['--schema'], files: {} },
 ];
 
-const TOPIC_ORDER = ['manifest', 'settings', 'inputs'];
+const TOPIC_ORDER = ['manifest', 'settings', 'inputs', 'redact'];
 const readJson = (relative) => JSON.parse(readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8'));
 
 /** Builds the doc. Loads the engine's config module (after the Node shim is registered by the caller). */
@@ -202,12 +208,13 @@ export async function buildDoc({ version, limits }) {
     tool: 'bundletool', version,
     summary: ['build a court bundle (cover, index, page numbers, bookmarks, links) from a manifest and a folder of PDFs',
       'The same engine as the BundleTool page, with no browser: a JSON manifest in, one PDF out.'],
-    usage: ['bundletool [--json] <manifest.json> <docs-dir> <output.pdf>', 'bundletool [--json] [--force] --unpack <bundle.pdf> <out-dir>', 'bundletool --config-keys | --schema | --version', 'bundletool --help [topic]'],
+    usage: ['bundletool [--json] <manifest.json> <docs-dir> <output.pdf>', 'bundletool [--json] [--force] --unpack <bundle.pdf> <out-dir>', 'bundletool [--json] [--force] --redact <in.pdf> <out.pdf> --term <words> ...', 'bundletool --config-keys | --schema | --version', 'bundletool --help [topic]'],
     options: [
       ['--json', 'Write exactly one JSON object to stdout, on success and on failure, and nothing else.'],
       ...JUST_ASSEMBLE.map(({ flag, what }) => [flag, what]),
       ['--force', 'Overwrite the output file if it already exists (refused otherwise, with output_exists). Also -f.'],
       ['--unpack','Turn a bundle made by BundleTool back into its documents (<out-dir>/docs) and a manifest.json that rebuilds it, after removing the blank pages print mode added. Edit either, then build. Needs the bundle\'s own index, so it works on bundles made by BundleTool only.'],
+      ['--redact', 'Black out words in one PDF for good, with --term, --terms-file, --region, --pages and --markers: see --help redact.'],
       ['--config-keys', 'List every setting the manifest\'s "config" may carry, with its default.'],
       ['--schema', 'Print the manifest\'s JSON Schema.'],
       ['--help [topic]', `A short overview, or the detail of a topic: ${[...TOPIC_ORDER, 'errors', 'examples', 'schema'].join(', ')}.`],
@@ -231,6 +238,17 @@ export async function buildDoc({ version, limits }) {
           'Each file has filename (required, a plain name in <docs-dir>), title (optional: a blank or missing title is filled in from the filename, exactly as the page does when a title field is left empty), date (any text, shown in the index), rotate (90, 180 or 270), removePages (a list of page numbers to leave out, counted from 1) and forceOcr (true or false).',
           'The cover comes from the first of: a "coversheet" file; pageOptions.generateCover true (drawn from the cover.* settings); none.',
           'Keys the schema does not list are refused (unknown_key), except inside "config", where an unknown key is ignored with an unknown_config_key warning.',
+        ],
+      },
+      redact: {
+        title: 'Blacking out words (--redact <in.pdf> <out.pdf>)',
+        lines: [
+          'Each page with a bar becomes a picture with an invisible text layer of the words left, so nothing is under the bars; other pages are copied. Scanned pages are read with OCR first, and the result is read again with OCR to check it. The new file has no bookmarks, properties or attachments, and its form fields and comments are part of the page. Needs @napi-rs/canvas and tesseract-wasm.',
+          '--term <words>: words to black out everywhere they appear; may be repeated. Capitals, accents, spaces and line breaks are ignored; whole words only. A term found nowhere is an error and nothing is written.',
+          '--terms-file <file>: more words, one to a line, blacked out wherever they appear. One that is not in the document is only counted (listedNotFound), and the words stay off the command line, where other programs could read them.',
+          '--region <page:x0,y0,x1,y1>: a box to black out, in points from the top left of the page as it is shown; the page is a number or *; may be repeated.',
+          '--pages <1-3,5>: only black out on these pages.',
+          '--markers: also black out the places another program marked for redaction and never applied.',
         ],
       },
       settings: { title: 'Settings (the manifest\'s "config"): key, allowed values, default, meaning', rows: settingRows.map((r) => ({ name: r.name, text: `${r.type}; default ${r.default}. ${r.meaning}` })) },

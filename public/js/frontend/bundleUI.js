@@ -267,7 +267,7 @@ export function openIndexPreview(pdfBytes, filename) {
  */
 export function showBundleReadyState(pdfBytes, filename, opts = {}) {
   const {
-    readyMessage = 'Bundle ready!',
+    readyMessage = 'Your bundle is ready',
     saveLabel = 'Save bundle',
     previewLabel = 'Preview bundle',
     allowSplit = true,

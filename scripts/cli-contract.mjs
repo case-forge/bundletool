@@ -73,14 +73,16 @@ export function rejectUnknownKeys(raw, allowed, where = 'the request') {
 
 /**
  * Reads argv into flags, options and positionals. `spec.flags` are booleans (`--json`), `spec.options` take a
- * value (`--base-dir <dir>`), `spec.short` maps single letters. Anything else starting with a dash is a usage error,
+ * value (`--base-dir <dir>`), `spec.lists` take a value and may be given more than once, `spec.short` maps single letters. Anything else starting with a dash is a usage error,
  * so a typo is never silently treated as a file name. `--` ends option parsing.
  */
 export function parseArgs(argv, spec = {}) {
   const flags = new Set(spec.flags ?? []);
-  const options = new Set(spec.options ?? []);
+  const lists = new Set(spec.lists ?? []);
+  const options = new Set([...(spec.options ?? []), ...lists]);
   const short = spec.short ?? {};
   const out = { positionals: [], flags: {}, options: {} };
+  for (const name of lists) out.options[name.slice(2)] = [];
   for (let i = 0; i < argv.length; i++) {
     let arg = argv[i];
     if (arg === '--') { out.positionals.push(...argv.slice(i + 1)); break; }
@@ -96,7 +98,8 @@ export function parseArgs(argv, spec = {}) {
     } else if (options.has(name)) {
       const value = eq !== -1 ? arg.slice(eq + 1) : argv[++i];
       if (value === undefined || value === '') throw new CliError('usage_bad_option', `${name} needs a value.`, { exit: EXIT.USAGE });
-      out.options[name.slice(2)] = value;
+      if (lists.has(name)) out.options[name.slice(2)].push(value);
+      else out.options[name.slice(2)] = value;
     } else {
       const near = nearestOption(name, [...flags, ...options]);
       throw new CliError('usage_unknown_option', `Unknown option ${arg}.${near ? ` Did you mean ${near}?` : ''} Run with --help for the list.`, { exit: EXIT.USAGE });

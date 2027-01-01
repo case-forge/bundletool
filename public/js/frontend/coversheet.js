@@ -20,7 +20,7 @@ const coversheetConvertedBadge = document.getElementById('coversheet-converted')
 export function refreshCoverStatus() {
   const uploaded  = state.coversheetFile;
   const generated = document.getElementById('config-generateCover')?.checked === true;
-  const label = uploaded ? uploaded.name : generated ? 'Coversheet designed' : '';
+  const label = uploaded ? uploaded.name : generated ? 'Coversheet added' : '';
   if (coversheetFilename) {
     coversheetFilename.textContent = label;
     coversheetFilename.title = label;   // the line is cut short with an ellipsis when long

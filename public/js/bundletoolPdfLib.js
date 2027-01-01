@@ -111,6 +111,7 @@ export const {
   popGraphicsState,
   setCharacterSqueeze,
   concatTransformationMatrix,
+  drawObject,
   rgb,
   degrees,
 } = _pdflib;

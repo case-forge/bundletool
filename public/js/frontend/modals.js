@@ -431,14 +431,14 @@ export function showLimitNotice({ kind, code, title, message }) {
 
 const bundleInfoFields = [
   { id: 'config-bundleTitle', label: 'bundle title' },
-  { id: 'config-claimNumber', label: 'court reference' },
+  { id: 'config-claimNumber', label: 'case reference' },
   { id: 'config-projectName', label: 'parties' },
   // 'Prepared by' writes the PDF /Author field. Listed last so 'Add info'
   // focuses the case-identifying fields first when several are blank.
   // Warn-and-allow, not a hard block, the same treatment the other three
   // get: a bundle is often assembled against a filing deadline, and refusing
   // to generate over one missing field would strand someone mid-deadline. It
-  // asks for the author before leaving; 'I'm sure' still works.
+  // asks for the author before leaving; 'Continue' still works.
   { id: 'config-author', label: 'Prepared By' },
 ];
 
@@ -476,7 +476,7 @@ function askGate(modalId, proceedId, dismissId) {
 
 /**
  * Resolves true when the build should proceed: either nothing is missing, or
- * the user answered "I'm sure". "Add info" resolves false and focuses the
+ * the user answered "Continue". "Add info" resolves false and focuses the
  * first blank field.
  */
 export async function confirmMissingInfo() {
@@ -488,7 +488,7 @@ export async function confirmMissingInfo() {
     ? missing[0]
     : missing.slice(0, -1).join(', ') + ' and ' + missing[missing.length - 1];
   const msgEl = document.getElementById('bundle-confirm-msg');
-  if (msgEl) msgEl.textContent = `Are you sure you want to leave out the ${formatted}?`;
+  if (msgEl) msgEl.textContent = `You haven't filled in the ${formatted}. Continue anyway?`;
   const proceed = await askGate('bundle-confirm-modal', 'bundle-confirm-sure', 'bundle-confirm-addinfo');
   if (!proceed) {
     const first = bundleInfoFields.find(f => !document.getElementById(f.id)?.value.trim());
@@ -515,6 +515,8 @@ export function confirmStructureWarning() {
   if (!hasSections) missing.push('no sections');
   if (!hasCover) missing.push('no coversheet');
   if (missing.length === 0) return Promise.resolve(true);
+  const titleEl = document.getElementById('bundle-structure-modal-title');
+  if (titleEl) titleEl.textContent = !hasSections && !hasCover ? 'No sections or coversheet' : !hasCover ? 'No coversheet' : 'No sections';
   const msgEl = document.getElementById('bundle-structure-msg');
   if (msgEl) {
     msgEl.textContent = `This bundle has ${missing.join(' and ')}. `

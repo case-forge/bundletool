@@ -192,6 +192,17 @@ test('parts fit the target, cut on document boundaries, and partition the bundle
   assert.equal(total, pageCount);
 });
 
+test('a part cover is the size the bundle was made at', async () => {
+  const { buildRealBundle } = await import('./realBundle.mjs');
+  for (const [pageSize, size] of [['letter', [612, 792]], ['legal', [612, 1008]], ['a4', [595.28, 841.89]]]) {
+    // An uploaded cover of another size does not decide it.
+    const { bytes } = await buildRealBundle({ sections: [{ docs: [{ pages: 2 }, { pages: 2 }] }], heavy: true, options: { pageOptions: { pageSize, coversheet: true, coverSource: 'uploaded' } } });
+    const [part] = await splitForEmail(bytes, { targetBytes: Math.ceil(bytes.length * 0.7), partCover: true });
+    const { width, height } = (await PDFDocument.load(part.bytes)).getPage(0).getSize();
+    assert.deepEqual([width, height], size, pageSize);
+  }
+});
+
 test('part covers say which part this is and what it contains', async (t) => {
   const { bytes, pageCount } = await makeHeavyBundle();
   const target = Math.ceil(bytes.length / 2) + 12_000;
